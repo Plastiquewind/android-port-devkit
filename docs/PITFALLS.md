@@ -1,0 +1,184 @@
+# Pitfalls
+
+Lessons from bringing the first ports up on Android with the shared repositories, each paid for with a lost afternoon
+or worse. The architecture they refer to is in [ARCHITECTURE.md](ARCHITECTURE.md). Numbers come from a Snapdragon 865
+/ Adreno 650 handheld with active cooling; measure your own device before relying on them.
+
+## The device and the player's data
+
+**Incremental installs leak storage.** A plain `adb install` on recent Android installs incrementally and left about
+230 MB behind on `/data` per install of a 56 MB APK, until the next reboot: ten installs took a device from 4.4 GB to
+1.9 GB free, and a reboot reclaimed about 17 GB. Install with `adb install -r --no-incremental`, which used no extra
+space.
+
+**A failed install can delete the app and its saves.** When `/data` dropped below about 1 GB, `adb install -r` failed
+with `INSUFFICIENT_STORAGE`, and afterwards the package was gone, and with it `Android/data/<package>/files/userdata`:
+configuration and save slots. Check `adb shell df -h /data` before every install and stop when space is short. Keep a
+copy of the player's configuration and saves on the PC before risky steps.
+
+**Never uninstall, never lower the versionCode.** Uninstalling deletes userdata. A lower versionCode cannot install
+without an uninstall, so the version code only goes up: a port that continues an earlier build's numbering keeps it,
+and release versions derive their code from the tag (`build_apk.py`) so that it always rises.
+
+**After a reinstall** the all-files permission may need granting again, and a game that builds its settings on the
+first start may exit by itself once (see "First start without settings" below).
+
+## Rendering
+
+**Do not assume Turnip's GMEM path is faster, or even works.** With one Turnip build, a submission of a title scene
+never completed in GMEM (tiled) mode and DXVK deadlocked waiting for it (`finishCmdLists` then `waitForIdle`; `nolrz`
+and `noubwc` did not help). `PORT_TURNIP_SYSMEM` (`port_game.h`) makes `TU_DEBUG=sysmem` the default for such a game;
+`turnip-flags.txt` containing `gmem` turns it off, `autogmem` leaves Turnip's autotune. Newer Turnip builds ran GMEM
+without the hang, but for a deferred renderer GMEM saved no GPU time: GPU busy 79% in sysmem or autotune against 95%
+with forced GMEM, at the same 60 fps. Measure.
+
+**`flushall` costs about 8% of GPU time.** It is a workaround for a skinning corruption seen on another Adreno GPU; on
+the Adreno 650 no glitches showed without it, so it is off by default and only `turnip-flags.txt` turns it back on.
+
+**Engine render scaling below 100% can break the picture** (seen with UE3's ScreenPercentage): the upscale sampled the
+whole buffer and the frame nested inside itself. Lower the game's resolution instead.
+
+**Resolution comes from the game, not the command line.** DXVK listed only the display's mode, and games snap
+fullscreen sizes to listed modes; the bridge now lists the 16:9 sizes up to the display, and the launcher can write the
+resolution into the game's own settings.
+
+**Sizing the Android surface to the back buffer did not work.** `ANativeWindow_setBuffersGeometry` at the game's
+resolution (to let the display scale instead of a GPU blit) cropped and zoomed the picture and made `vkQueuePresent`
+take 2.2 ms of CPU: DXVK's presenter or the WSI still assumes the display size.
+
+**`d3d9.floatEmulation` is not where GPU time goes.** DXVK already uses the lighter mode on Turnip; `False` gave no
+gain.
+
+**Windowed mode may not be tested by the game.** One game crashed at startup with `Fullscreen=False` (a null guest
+read); keep games fullscreen unless windowed mode was verified.
+
+**Screenshots lie about colours.** The picture looks washed out while `adb exec-out screencap` runs (composition during
+capture), not in play.
+
+**Temporal upscaling and frame generation need motion vectors**, which Direct3D 9 era renderers do not produce; FSR 1
+(in `postfx.c`) is spatial, and its quality was judged poor.
+
+## Threads, locks and memory order
+
+**The SetEvent wake storm.** All waits once slept on one global condition variable, so every `SetEvent` (about 20,000
+a second when an engine signals its render thread per command) woke every waiting thread, and the host lock was held
+3.4 s of every 10 s. Single-object waits now sleep on a per-object bucket (`threads.c`), the event, mutex, semaphore
+and single-wait shims skip the host lock, and a bucket is broadcast only when it has sleepers, because bionic's
+broadcast is a futex system call even with nobody waiting. When adding any wait or wake path, keep wakes targeted and
+free when nobody sleeps.
+
+**x86 store order is not ARM's.** An engine's lock-free render command ring relied on x86's total store order: once the
+render thread stopped taking the host lock, it read half-written commands on ARM (a null+4 read). The fix wraps the
+ring's publish and consume functions with acquire and release fences in the game layer (`build.json` wraps). Other
+lock-free game code can need the same. The signature is a crash in a lifted worker or render thread reading a
+just-published object, appearing when a lock that used to serialise the threads goes away. Fix the specific publisher
+and consumer; making all guest memory sequentially consistent would cost far more.
+
+**"All guest memory plain" is refused on purpose.** `RECOMP_PLAIN_MEMORY` would let clang hoist a flag-polling loop's
+load out of the loop, because guest registers live in C locals; `guest_state_prefix.h` rejects it. Plain stack
+accesses (`RECOMP_PLAIN_STACK`, `esp`-relative only) are safe and on.
+
+**Lock order is Direct3D, then host.** Direct3D calls run outside the host lock under their own lock and take the host
+lock only for host state. Holding the host lock while waiting for Direct3D deadlocks; the bridge logs the first such
+wait.
+
+**Moving work out of the host lock may not raise fps.** Taking Direct3D out of the lock cut gated shim calls from 7.5M
+to 0.3M per report and the render thread's lock wait from 10.6 to 4 ms per frame, with fps unchanged: the title screen
+was GPU-bound at 1080p. Check GPU busy before optimising CPU.
+
+**Bionic owns thread-pointer slot -1.** The guest CPU block lives in slot -2 (`TLS_SLOT_NATIVE_BRIDGE_GUEST_STATE`).
+Using -1 overwrites bionic's own TLS block.
+
+**How the CPU block pointer is read matters a lot.** `recomp_cpu()` used to re-read the slot and null-check it after
+every guest store (a store might alias the TLS block for all clang knew), so guest registers were reloaded from memory
+too. Reading the slot with an asm statement that names no memory, and assuming it non-null in generated code, shrank
+hot functions by 17 to 35% and cut render CPU from 8.0 to 6.5 ms per frame. Any change to that accessor or the memory
+model macros needs a look at the generated ARM code of a hot function before and after.
+
+**The x87 window's bookkeeping.** An unsigned window index (so clang knows a store into the window cannot hit the stack
+pointer) and a top-of-stack that push and pop leave unchanged shrank x87-heavy functions by 15 to 19%.
+
+## Lifting and building
+
+**MSVC keeps data in `.text`.** The VC9 linker puts export and import directories, strings and debug records into
+`.text`; disassemblers decode them as giant junk functions (160 KB of decorated names became one "function" in a C++
+runtime). Drop catalogued starts inside data directories, drop metadata roots outside known code in the lift, and
+compile remaining junk bodies without optimisation (`optnone_lines` in `build.json`): clang took hours on them at -O2.
+
+**Giant bodies must not de-optimise their neighbours.** A source file over 1 MB with an unoptimised giant was once
+compiled whole with `-Dalways_inline=noinline`, so every body in it called `recomp_cpu()` out of line at each register
+access (30% of a movie decoder's threads' time). `build_android.split_giants` moves the giants into
+`<source>_giants.c`.
+
+**Analysis plans belong to one game.** The call-protocol summary and the x87 plan carry the `edition` tag from
+`android/game/build.json` and are refused for another game; a warm-function list made for another game must not be
+reused either. They are also not checked against the generated bodies: after a re-lift that changes bodies, delete
+`build/call-protocol-v2/` so they are made again.
+
+**ARMv8.2-A is the minimum.** The build targets `-march=armv8.2-a` (LSE atomics inline instead of the outline
+`__aarch64_*` helpers); the APK does not run on ARMv8.0-only devices.
+
+**Build from a fresh clone before publishing.** A clean clone of the template showed four bugs a working tree hid:
+`fetch_sources.py` running `git` inside a source folder that did not exist yet; the host including a header from a
+reference folder that was never published; includes of vendored sources that resolved only through an unrelated
+include path; and a lift driver reading a config key the published config never had.
+
+**An allowlist `.gitignore` hides new files.** A repository that ignores everything at the top level (`/*` with `!`
+exceptions) silently keeps a new top-level file or file type out of commits until it is listed. Check `git status`
+after adding files.
+
+**pcrecomp's upstream stores many files with CRLF.** Clone the fork with `core.autocrlf=false`; every file the lift
+uses is hash-pinned (`ext/x86-recomp-lifter/dependencies-lifter.json`), and a checkout that converts line endings
+breaks the pins.
+
+**Dispatch registrations at game addresses are refused by default.** `void_dispatch_add` replaces the body at a guest
+address only when `void_game_hooks_enabled` is set; otherwise it logs `game hook at 0x... not installed` and does
+nothing (a guard against another game's hook addresses). An override registered that way silently never runs.
+Link-time wraps (`build.json` `wraps`) are how the game layer hooks game code; confirm any new hook with a one-time log
+line.
+
+## The launcher and the app
+
+**A background start of the Vulkan probe is refused, and must not be cached.** When the launcher opened in the
+background (screen off, right after an update), `startService` for the probe failed with "Not allowed to start
+service ... app is in background". The launcher used to store that as the build's probe result, leaving the player on
+OpenGL ES until the next update; now a refused start leaves no result and the check runs again on window focus. Only
+real driver errors and crashes are cached.
+
+**Start through the launcher when testing.** Starting the game activity directly skips the `PORT_*` environment and
+the settings the launcher writes, so it tests defaults, not what players run.
+
+**`JNI_OnLoad` needs the game's `PortCrypto` class.** Without it the native library fails to load; the template
+ships one with its own constants, which become part of what the game stores: fix them before the first release.
+
+## Engine notes (UE3 and similar)
+
+**First start without settings may quit by itself.** With no user settings file, one UE3 game built its ini files from
+the defaults, ran a one-time physics step, wrote a flag and exited with code 0 right after creating its window. On PC
+the store's launcher writes the file first; the port's Java seeds it (in the game's encoding, UTF-16 there) when the
+config folder is empty.
+
+**Command-line switches may be ignored.** One game played its startup movies whatever `-nostartupmovies` said;
+skipping works by reporting those files missing (`port_game_hidden_file`). A game that sees an NVIDIA adapter (the
+port reports one) may play an extra vendor movie.
+
+**Games may read their language only from their own ini files**, never from Steam's API; write the launcher's
+language option there.
+
+**Scaleform menus move their cursor only on mouse motion.** A cursor warp without DirectInput deltas made taps click
+the previously hovered item; warps now also report the jump as mouse motion. Button prompts that follow a "last input
+came from a gamepad" flag can be kept on the pad's glyphs with a wrap while touch acts as a mouse.
+
+## Measuring
+
+**Thermals decide the numbers.** After hours of testing a device throttled (GPU 587 of 670 MHz, CPU sensors 74 to
+85 C) and a scene read 42 to 47 fps against 46 to 51 on a cooler, older build. Check the GPU clock
+(`/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq`) and temperatures before a number counts, and compare builds back to back.
+
+**Use a fixed scene.** Walking around is too noisy to compare builds; a loaded save standing still, a cutscene or the
+title screen, with per-thread CPU time from `/proc` over 20 s, gives stable numbers.
+
+**Automated input is unreliable.** Instant `input keyevent` presses get lost in games that sample the pad once a frame
+(use held presses: `ext/android-port-build/tools/pad.sh`); injected D-pad presses may not move a menu cursor, menus
+remember their last item, so scripted paths only work from a known state, and the analog stick cannot be driven over
+adb at all.

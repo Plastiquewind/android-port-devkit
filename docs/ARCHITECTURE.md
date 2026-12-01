@@ -1,0 +1,197 @@
+# Architecture
+
+How a port built on the shared repositories fits together at run time and at build time: the lifted game code, the
+game layer, the Win32 / Direct3D 9 host, the native libraries, the launcher and the app. Paths are those of a game
+repository made from [android-port-template](https://github.com/Plastiquewind/android-port-template), which holds the
+shared repositories under `ext/` as git subtrees. `<package>` is the game's Android package, `<library>` the
+`library` of its `android/game/build.json`.
+
+## The pieces
+
+```
+ APK (<package>)
+ ├─ Java ─────────────────────────────────────────────────────────────────────────────────────────────
+ │   launcher (:launcher)        ext/android-port-launcher, rewritten into <package>.launcher
+ │   Vulkan probe (:probe)       ext/android-port-launcher/native/vulkan_probe.c
+ │   crash monitor (optional)    the game's own activity in a separate process
+ │   game activity (main proc.)  android/app/.../GameActivity and the game's controls and settings
+ │                               + ext/android-port-app (port.app: CrashReport, GameFiles, FpsOverlay, ...)
+ │        │ JNI (PORT_JNI)  +  PORT_* environment
+ ├─ lib<library>.so ─────────────────────────────────────────────────────────────────────────────────
+ │   lifted code    generated/<module>/functions_*.c, generated/dispatch.c      (from x86-recomp-lifter)
+ │   game layer     android/game/*.c, port_game.h, pe_tables.inc (and a Steam emulation if the game needs one)
+ │   host           ext/android-win32-d3d9-host/host/*.c, runtime/recomp_types.h
+ │   MojoShader, dlmalloc (vendored by the host)
+ │        │ void_dxvk_* bridge, OpenAL, adrenotools
+ ├─ native libraries (ext/android-port-native-libs) ──────────────────────────────────────────────────
+ │   libdxvk_d3d9.so + libport_dxvk.a (bridge, linked into lib<library>.so), libport_turnip.so,
+ │   libvkd3d_shader.a (linked), libopenal.so (with Oboe)
+ └─ system: Vulkan loader or Turnip via adrenotools, EGL/GLES (OpenGL ES renderer), AAudio, bionic
+```
+
+## Build time
+
+1. **Analysis** (once per game): pcrecomp (`ext/x86-recomp-lifter/reference/pcrecomp`) finds function starts in the
+   game's executable (unpacked first if it is DRM-wrapped) and its DLLs; `augment_catalog.py` and `gap_seeds.py` add
+   vtable targets and starts after padding (`ext/x86-recomp-lifter/README.md`).
+2. **Catalogs and lift**: the game's own driver around the lifter's `lift_game.py` checks each image against
+   `config/modules.json` (name, file, SHA-256, base), rebases DLLs that share a preferred base to private bases, lifts
+   every catalogued function to C in `generated/<module>/`, and writes `generated/dispatch.c` (guest address to C
+   function) and `generated/modules.inc`. `ext/android-port-build/tools/make_pe_tables.py` then writes
+   `android/game/pe_tables.inc`.
+3. **Native build**: `ext/android-port-build/tools/build_android.py` (run by `build_apk.py`) reads
+   `android/game/build.json`, applies the whole-program passes (masked call protocol, x87 stack in locals; their
+   summaries are made on first use under `build/call-protocol-v2/`), compiles generated code, game layer and host for
+   ARMv8.2-A with the NDK, and links `build/android/lib<library>.so` with `--wrap` for the game layer's wraps. The
+   native libraries are built from pinned sources by the tools of `ext/android-port-native-libs`.
+4. **APK**: `build_apk.py` renders the launcher's Java into the game's package, expands the manifest markers, writes
+   `port.json` and `build.json` into the assets, compiles the game's and the shared Java, adds generated resources
+   (the game's optional `tools/game_build.py`, e.g. an icon taken from the installed game), strips the library for
+   packaging (the unstripped copy stays in `build/android/` for symbols) and signs it. A receipt next to the APK records
+   the hashes of the APK and the library.
+
+## Processes
+
+| Process | What runs there |
+| --- | --- |
+| `:launcher` | The launcher activity, its file browser and its background work service. It never loads the game's native library. |
+| `:probe` | A short-lived service that loads the Vulkan driver (system or bundled Turnip) and reports its capabilities, so a driver crash cannot take the launcher down |
+| main | `GameActivity` and `lib<library>.so`: the game |
+| optional | A crash monitor activity in its own process that starts the game, stays for the session and shows the reason after a crash |
+
+The launcher hands over through small property files under `files/launcher/` and the environment: `Launch.attach()`,
+called in the game process before native code starts, sets the `PORT_*` variables
+(`ext/android-port-launcher/native/port_env.h`): `PORT_DISTRIBUTION`, `PORT_VERSION_NAME`/`CODE`, `PORT_LANGUAGE`,
+`PORT_RENDERER`, `PORT_SKIP_INTRO`, `PORT_PART_<ID>` (a part's folder), `PORT_MOUNT_<ID>` and `PORT_MOUNT_FD_<ID>`
+(playing from a stored ZIP), `PORT_OPTION_<KEY>` (each `port.json` option), `PORT_TURNIP_DRIVER`, `PORT_UPDATE_*`.
+Native code reads them with `getenv`, so it needs neither JNI calls nor the package name for them. A normal game exit
+returns to the launcher and ends the game process, so every start is a fresh process. A game whose settings live in
+its own ini files can write the launcher's choices into them from Java before the start.
+
+## JNI
+
+The host's JNI entry points are written with `PORT_JNI(GameActivity, method)` from `android/game/port_game.h`, which
+expands to `Java_<package with underscores>_GameActivity_<method>`; the shared host never spells the package. The main
+ones (`ext/android-win32-d3d9-host/host/android_main.c`, `input.c`, `touch_pad.c`, `postfx.c`):
+
+| Method | Direction and purpose |
+| --- | --- |
+| `nativeConfigure` | Before start: frame rate limit, DXVK query-wait and precache-wait policy, benchmark mode |
+| `nativeStart` | Userdata folder, renderer, fixed seed, render size, execution mode; starts the game thread |
+| `nativeSurface`, `nativePause` | The `Surface` from `SurfaceView` (an `ANativeWindow` for the WSI or EGL), pause and resume |
+| `nativeStatus`, `nativeFrameTimes`, `nativeGpuStrings` | Polled by Java: the game's state (`Integer.MAX_VALUE` after the first frame, `MIN_VALUE` while running without one, else its exit code), the FPS overlay, system info |
+| `nativeKey`, `nativeButton`, `nativePointer`, `nativeMouseWheel`, `nativeGamepad`, `nativeTouch*`, `nativeTouchPad`, `nativeText*`, `nativeUi*` | Input from Android to the host's DirectInput, XInput and window messages |
+| `nativeRumble`, `nativeTouchPadState` | Polled by Java: rumble strength, whether the on-screen pad should show (`port_game_state`) |
+| `nativePostfx` | Optional post-processing (FSR 1, AA) |
+
+The host calls into Java only through the game's `PortCrypto` class (Win32 protected data,
+`CryptProtectData`/`CryptUnprotectData`, and the adapter identity), with a cached `JavaVM` and class; `JNI_OnLoad`
+fails, and the library with it, when that class is missing. Everything else flows from Java to native or is polled.
+
+## Threads
+
+- **Java UI thread**: activity lifecycle, input events, `SurfaceHolder` callbacks; calls the `native*` methods.
+- **Game main thread**: `nativeStart` creates a pthread that runs `void_host_main`: it reserves the guest address
+  space, maps the lifted images (`pe_images.c` checks each against `pe_tables.inc`), runs DLL entry points and enters
+  the executable's entry point as the guest's main thread.
+- **Guest threads**: every `CreateThread` of the game is a pthread with `PORT_HOST_STACK_SIZE` (unoptimised giant
+  bodies have large frames and recurse, so it may need hundreds of MB). Engine render threads, worker pools, physics,
+  audio middleware and movie decoders all run lifted code in parallel (`RECOMP_THREADED`). Guest threads are pinned to
+  cores (re-pinned at most once a second).
+- **Host threads**: the DirectSound mixer (`dsound.c`), multimedia timers (`system.c`), the OpenGL ES renderer's own
+  render thread (`d3d9_thread.c`, GLES only), and the stall watchdog (`threads.c`: the `[gates]` report every 10 s; a
+  `[stall]` dump when no guest thread made progress for 5 s).
+- **Library threads**: DXVK's submission, presentation and pipeline compiler workers, and OpenAL Soft / Oboe's audio
+  threads.
+
+## Guest CPU state and memory
+
+The lifted code is C that manipulates an x86 machine model (`ext/android-win32-d3d9-host/runtime/recomp_types.h`):
+
+- **Registers per thread**: each thread's guest CPU block (`recomp_cpu_t`: eax..ebp, lazy flags, x87 window, MMX/SSE,
+  segment bases, `cur_func`) is reached through the thread-pointer register: `tpidr_el0` slot -2
+  (`TLS_SLOT_NATIVE_BRIDGE_GUEST_STATE`, unused by apps). Bionic uses slot -1 for its own TLS block, so -1 must never
+  be used. The slot is read by an asm statement that names no memory, so clang loads it once per function and keeps
+  guest registers in host registers across guest memory accesses. Lifted code assumes the block exists; the host
+  creates it before any lifted code runs on a thread (`recomp_cpu_create`).
+- **Guest memory** is a reserved 4 GB region (`void_guest_reserve`; a large-address-aware executable gets the full
+  4 GB, as on 64-bit Windows). Guest addresses are 32-bit offsets into it (`MEM32`, `GPTR`); the guest heap
+  (`void_galloc`, dlmalloc) lives inside it. Host pointers never reach the guest.
+- **Calls**: direct calls are C calls. Indirect calls look the target up in the dispatch table (published as one block
+  with release/acquire, so threads can read while the host adds entries). Imports are thunks at
+  `GUEST_THUNK_BASE + 16 * i`, each mapped to a host shim. An address outside every lifted image and thunk traps with
+  `void_lift_trap` (logged as `guest trap at ...`).
+- **Atomics**: `lock cmpxchg`, `xadd`, `xchg` and `cmpxchg8b` become real atomics. Plain loads and stores stay plain:
+  x86's total store order is *not* reproduced, which matters for lock-free game code ([PITFALLS.md](PITFALLS.md)).
+- **x87**: a sliding-window x87 stack in the CPU block (`RECOMP_X87_WINDOW`), or C locals where the x87 plan proved the
+  stack depth static (`x87_locals.py`). Stack-relative accesses (`esp`-based) are plain memory (`RECOMP_PLAIN_STACK`).
+
+## The host lock
+
+The host's own state (handle tables, the window system, COM wrappers, the guest heap, file tables) is guarded by one
+**machine lock** (`threads.c`: spin briefly, then sleep on a futex). Lifted code never holds it:
+
+- Each import thunk enters through a **thunk gate** (`core.c`, `thunk_gates.inc` generated by the host's
+  `tools/make_thunk_gates.py`) that takes the lock around the shim, unless the thread already holds it (a shim calling
+  a shim, or the host calling guest code back).
+- Calls from host code into guest code (`void_call_guest`, window procedures, thread entries, exception handlers) drop
+  the lock for the call.
+- Hot shims that touch only thread-safe state skip the gate: Sleep, critical sections (futex-based), Interlocked*,
+  TLS, timers, GetLastError/SetLastError, string conversions, SetEvent/ResetEvent/ReleaseMutex/ReleaseSemaphore and
+  single-object waits (kernel objects have their own locks and per-object wait buckets), and `D3DXMatrixInverse`.
+- **Direct3D** (`DXVK::` COM methods) skips the gate and is serialised by its own recursive Direct3D lock in
+  `d3d9_dxvk.c`; it takes the host lock only for host state: device creation, `Present`, `Reset`, the device's
+  `Release`, and the last `Release` of other objects.
+- **Lock order: Direct3D, then host.** Code holding the host lock must not wait for the Direct3D lock; the bridge logs
+  `[dxvk] Direct3D call ... waited with the host lock held` once if it happens.
+- Other locks are leaves: the log lock, the kernel-object wait lock, the dispatch table's writers.
+
+The `[gates]` lines every 10 s report the busiest gated shims and, per shim, how long the lock was held and waited for.
+
+## The host and the game layer
+
+The host (`ext/android-win32-d3d9-host/host`) implements Windows: kernel32, user32/gdi32 (windows, messages, the
+cursor), advapi32 (a read-only registry from the game layer's table), ole32/COM, Winsock, DirectInput 8, XInput,
+DirectSound (on OpenAL Soft), Direct3D 9 and D3DX (on Vulkan through DXVK, or on OpenGL ES through MojoShader in
+`d3d9_gl.c`), crypt32, setupapi, imm32, the PE loader, SEH (`eh.c`) and files (`files.c`: `PORT_GAME_ROOT` maps to the
+game folder from `PORT_PART_GAME` or a mounted ZIP, with an overlay in userdata for replaced files).
+
+It asks the game layer (`android/game`) for everything about the game, through `port_game.h`:
+
+| Game layer piece | Used by the host for |
+| --- | --- |
+| `port_game.h` macros | Guest paths and executable, command line, storage, log tag and files, Java package and `PORT_JNI`, Steam app id, guest stack size, Turnip sysmem default |
+| `game.c` tables | Pseudo DLLs the host answers itself, DLL aliases (e.g. an older CRT answered by a lifted newer one), registry values and keys, text lines to replace in the game's text files |
+| Hooks | `port_game_frame` (once a frame on the game thread), `port_game_state` (gameplay, menu, paused, movie bits; drives the touch pad), `port_game_hidden_file` (files reported missing, e.g. unskippable startup movies) |
+| Steam emulation | When the game imports the Steam API: generated from the interface versions of its own `steam_api.dll`; saves through the host's `steam_storage.c` |
+| Engine readers | Optional: reading the engine's object system at run time for the game state |
+| Wraps (`build.json`) | Link-time wraps of lifted functions: fences around a lock-free command ring, input flags, frame boundaries |
+
+The host's `tools/check_host_generic.py` fails if host code names the game:
+`python ext/android-win32-d3d9-host/tools/check_host_generic.py --dir ext/android-port-native-libs/dxvk --word <game word> ...`.
+
+## Rendering
+
+The renderer is chosen in the launcher (`PORT_RENDERER`):
+
+- **DXVK on Turnip** (the tuned path): `d3d9_dxvk.c` wraps DXVK's native D3D9 objects as guest COM objects;
+  `ext/android-port-native-libs/dxvk/bridge.cpp` translates guest calls (x86 argument layout) to DXVK. DXVK uses an
+  Android WSI on the `ANativeWindow`. Turnip (`libport_turnip.so`, Mesa) is loaded through libadrenotools instead of
+  the system driver; `TU_DEBUG=sysmem` is set when `PORT_TURNIP_SYSMEM` is 1.
+- **DXVK on the system Vulkan driver**.
+- **OpenGL ES** (`d3d9_gl.c`, MojoShader for shader translation): a fallback.
+
+Shaders compiled at run time by the game (`D3DXCompileShader`) go through vkd3d-shader. The bridge lists 16:9 modes up
+to the display, so the game's own resolution setting applies.
+
+## Audio
+
+DirectSound buffers are mixed by the host onto OpenAL Soft (built with EAX), which outputs through Oboe/AAudio.
+Middleware that talks DirectSound (or OpenAL) works through it unchanged.
+
+## Saves and userdata
+
+`Android/data/<package>/files/userdata` holds the game's documents folder (configuration), its saves (for Steam
+games through the emulated Steam Remote Storage, as files), the host log (`PORT_LOG_FILE`), the crash journal
+(`PORT_CRASH_FILE`), the text overlay, and diagnosis files (`verbose`, `env.txt`, `dxvk.conf`, `turnip-flags.txt`,
+`turnip-driver.txt`). It survives `adb install -r` and is deleted by an uninstall.

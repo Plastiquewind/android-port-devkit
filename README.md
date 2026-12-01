@@ -1,0 +1,65 @@
+# android-port-devkit
+
+The development kit for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games: a Claude Code
+plugin with the working procedures, the architecture and the hard-won pitfalls, next to the exact shared code they
+describe. A game's x86 code is lifted to C, compiled for ARM64 together with a Win32 / Direct3D 9 host, and packaged
+with a launcher into an APK; no x86 emulator runs on the phone.
+
+| Path | What |
+| --- | --- |
+| `plugin/` | The Claude Code plugin: `.claude-plugin/plugin.json` and its skills under `skills/` (below) |
+| `.claude-plugin/marketplace.json` | This repository is its own plugin marketplace, listing `plugin/` |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How lifted code, game layer, host, native libraries, launcher and app fit and talk: processes, JNI, threads, the guest CPU model, the host lock, rendering, audio, userdata |
+| [docs/PITFALLS.md](docs/PITFALLS.md) | Lessons from the first ports: device and data safety, Turnip, memory order, locks, lifting, launcher, measuring |
+| `ext/` | The six shared repositories as git subtrees (below) |
+
+## The shared repositories
+
+| Folder | Repository | Role |
+| --- | --- | --- |
+| `ext/android-win32-d3d9-host` | [android-win32-d3d9-host](https://github.com/Plastiquewind/android-win32-d3d9-host) | The Win32 / Direct3D 9 host the lifted code calls |
+| `ext/android-port-native-libs` | [android-port-native-libs](https://github.com/Plastiquewind/android-port-native-libs) | DXVK with its Android WSI and bridge, Mesa Turnip, vkd3d-shader, OpenAL Soft |
+| `ext/x86-recomp-lifter` | [x86-recomp-lifter](https://github.com/Plastiquewind/x86-recomp-lifter) | The x86-to-C lift and the passes over the lifted code |
+| `ext/android-port-launcher` | [android-port-launcher](https://github.com/Plastiquewind/android-port-launcher) | The launcher |
+| `ext/android-port-app` | [android-port-app](https://github.com/Plastiquewind/android-port-app) | Shared Java of the game's activity |
+| `ext/android-port-build` | [android-port-build](https://github.com/Plastiquewind/android-port-build) | Build, packaging and device tools |
+
+A new port starts from [android-port-template](https://github.com/Plastiquewind/android-port-template), which holds the
+same repositories. Here they are for reading, for the skills to point at, and for working on the shared code itself:
+change it under `ext/<name>/` in its own commits and send it upstream with `git subtree push`. Update them with
+
+```powershell
+git subtree pull --prefix ext/<name> https://github.com/Plastiquewind/<name>.git main --squash
+```
+
+## The skills
+
+Each skill is a procedure built on the shared repositories' actual commands and paths, run from a game repository's
+root (the one that holds them under `ext/`). None holds anything about a particular game: each reads the game's names
+(package, library, log files) from its `android/game/port_game.h`, `android/game/build.json` and manifest.
+
+| Skill | What it does |
+| --- | --- |
+| `new-port` | From the template to a first APK with no game lifted: names, `port_game.h`, `build.json`, `port.json`, `local.json`, `tools/check_toolchain.py` |
+| `analyze-and-lift` | pcrecomp analysis, `augment_catalog`, `gap_seeds`, `config/modules.json`, catalogs, a lift driver around `lift_game`, `make_pe_tables`, the call-protocol and x87 passes |
+| `device-loop` | Free-space check, `adb install -r --no-incremental`, never uninstall, start through the launcher, read the host log, crash journal and logcat |
+| `triage-crash` | Crash journal and host log, guest function to `sub_XXXXXXXX`, host PC symbolized against the unstripped library, the usual causes in order |
+| `relift-function` | Regenerating single bodies after a lifter or input fix, protocol summaries after a re-lift, wraps of lifted functions in the game layer |
+| `implement-win32-api` | A host shim that answers as Windows does, its C fixture, a Windows oracle, the host lock rules, `check_host_generic.py` |
+| `perf-profile` | Thermal state, `measure_frames`, `profile_cpu`, the `[gates]` lock report, `gpu_passes` with Turnip traces, Turnip flags |
+| `release` | Version and versionCode, the release keystore (`PORT_KEYSTORE`), the GitHub release, `update.json` |
+
+## Install
+
+In Claude Code, from anywhere:
+
+```
+/plugin marketplace add Plastiquewind/android-port-devkit
+/plugin install android-port-devkit@android-port-devkit
+```
+
+Or for one session from a local clone: `claude --plugin-dir <path to android-port-devkit>/plugin`.
+
+## License
+
+GPL-3.0-or-later (`LICENSE`). The shared repositories keep their own licenses and notices.
