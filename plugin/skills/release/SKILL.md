@@ -1,0 +1,87 @@
+---
+name: release
+description: "Publish a release of an Android port built with android-port-build: choose and tag the version, check the derived versionCode, build with the release keystore (PORT_KEYSTORE), create the GitHub release with the APK, and get update.json built so installed launchers offer the update. Use whenever the user wants to cut, tag, sign, publish or ship a release or a test build for players, bump the version, set up update checks, or asks why an update does not install or is not offered."
+---
+
+# Release a port
+
+A release is outward-facing and hard to undo: a published tag, a signed APK players install, and an update offer
+every installed launcher sees. Ask the user before each of: creating the tag, pushing, creating the GitHub release.
+Never invent a version number; propose one and let them choose.
+
+## 1. Pick the version
+
+Tags are `vMAJOR.MINOR[.PATCH][-dev|-alpha|-beta|-rcN]`, with at most one digit after a suffix. `build_apk.py`
+takes the version from a `v*` tag on the checked-out commit (or `--version`) and derives the versionCode from it:
+
+```
+versionCode = MAJOR*1000000 + MINOR*10000 + PATCH*100 + S
+S: dev = 10+N, alpha = 30+N, beta = 50+N, rc = 70+N, final = 99
+0.2.0-dev -> 20010   0.2.0-rc1 -> 20071   0.2.0 -> 20099   1.0.0 -> 1000099
+```
+
+Check that the new versionCode is higher than the installed and every published one: Android refuses a lower one
+without an uninstall, and an uninstall deletes the player's saves. Avoid `v0.22`-style minors (0.22 sorts above 0.3
+by this formula, not below). A port that inherited a higher versionCode from somewhere else must keep going up from
+it.
+
+## 2. Make sure the tree is the release
+
+```powershell
+git status                     # clean; nothing untracked that the build reads
+git log --oneline -5
+python ext/android-port-launcher/tools/launcher.py check --spec android/port.json
+```
+
+Run the repository's checks (its README lists them) and a device run of the exact build (`device-loop`).
+`android/port.json` must have `app.github` set to `owner/repo` for the launcher to check for updates.
+
+## 3. Tag and build with the release key
+
+```powershell
+git tag v0.2.0-dev
+$env:PORT_KEYSTORE = "keys\release.jks"                      # or "keystore" in local.json
+$env:PORT_KEY_ALIAS = "release"                              # or "key_alias"
+$env:PORT_KEYSTORE_PASSWORD_FILE = "keys\release.password"   # or "keystore_password_file"; or PORT_KEYSTORE_PASSWORD
+python ext/android-port-build/tools/build_apk.py
+```
+
+- Without a keystore the APK is signed with the local debug key, and it will not install over a release (nor a
+  release over it). Check the build's output and the receipt `build/apk/<apk>.json`: version name, versionCode and
+  signing.
+- Every release of a port uses the same keystore forever. Losing it means no updates for existing installs. `keys/`
+  is gitignored; never commit, print or upload the keystore or its password, and remind the user to keep a backup
+  outside the repository if none exists.
+- A new keystore, only for a port's first release and only on the user's request:
+  `keytool -genkeypair -keystore keys/release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000`.
+
+## 4. Publish (with the user's OK)
+
+```powershell
+git push origin v0.2.0-dev
+gh release create v0.2.0-dev build/apk/<apk> --title "<name> 0.2.0-dev" --notes-file <notes.md>
+```
+
+Do not mark it as a pre-release if players should be offered it: the launcher ignores pre-releases. Release notes:
+what changed for players, known issues, the devices it was tested on.
+
+## 5. update.json
+
+The workflow `.github/workflows/update-manifest.yml` (copied from `ext/android-port-launcher/ci/update-manifest.yml`)
+runs on each release: it reads every non-draft, non-pre-release release's APK (package, versionCode, versionName,
+signing certificate, SHA-256) and attaches `update.json` to the latest release. Launchers read it from
+`https://github.com/<owner>/<repo>/releases/latest/download/update.json` at most every 6 hours and on
+**Check for updates**, and offer an APK only with the same package and signing certificate.
+
+Once per repository: Settings > Actions > General > Workflow permissions: Read and write; then run the workflow by
+hand the first time (Actions > Update manifest > Run workflow). Locally, for checking:
+
+```powershell
+python ext/android-port-launcher/tools/update_manifest.py --repo <owner>/<repo> --out build/update.json
+```
+
+## 6. Verify
+
+After the workflow ran: the latest release has `update.json` with the new versionCode; an older install on the device
+shows the update in the launcher (About page or **Check for updates**); installing the downloaded APK over it keeps
+the saves.

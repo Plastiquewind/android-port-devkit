@@ -1,0 +1,18 @@
+{
+  "name": "android-port-devkit",
+  "version": "0.1.0",
+  "description": "Procedures for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games built on the android-port-* shared repositories: new port, analysis and lift, device loop, crash triage, relift, Win32 shims, profiling, release.",
+  "author": {
+    "name": "Plastiquewind"
+  },
+  "license": "GPL-3.0-or-later",
+  "keywords": [
+    "android",
+    "static-recompilation",
+    "x86",
+    "win32",
+    "direct3d9",
+    "dxvk",
+    "turnip"
+  ]
+}

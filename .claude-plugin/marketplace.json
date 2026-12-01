@@ -1,0 +1,14 @@
+{
+  "name": "android-port-devkit",
+  "description": "Skills and docs for Android ports of statically recompiled Windows Direct3D 9 games built on the android-port-* shared repositories.",
+  "owner": {
+    "name": "Plastiquewind"
+  },
+  "plugins": [
+    {
+      "name": "android-port-devkit",
+      "source": "./plugin",
+      "description": "Procedures for Android ports of statically recompiled Windows Direct3D 9 games built on the android-port-* shared repositories."
+    }
+  ]
+}

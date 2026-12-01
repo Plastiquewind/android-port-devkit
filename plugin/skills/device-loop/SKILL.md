@@ -1,0 +1,96 @@
+---
+name: device-loop
+description: "Install, start and read back an Android port build on a test device without losing the player's saves or filling the device: free-space check, non-incremental install, launch through the launcher, log and logcat. Use whenever a port APK (built by android-port-build's build_apk.py) is about to be installed, run, tested on a device, or when the user asks to 'try it on the device', 'install the build', 'check the log', 'what happened on the phone', even if they don't say adb."
+---
+
+# Device loop: install, run, read
+
+A port APK is large (tens of MB packaged, over 1 GB of free space needed while installing), the game's settings and
+saves live in the app's own external files folder, and the device is usually a single handheld shared with the
+player. Every step below protects one of those.
+
+Find the names first; they are the game's own, not this plugin's:
+
+| What | Where |
+| --- | --- |
+| Package | `package` in `android/app/AndroidManifest.xml` |
+| APK | `build/apk/<apk>`, `apk` in `android/game/build.json` |
+| Log file, crash file, logcat tag | `PORT_LOG_FILE`, `PORT_CRASH_FILE`, `PORT_LOG_TAG` in `android/game/port_game.h` |
+| Userdata | `/sdcard/Android/data/<package>/files/userdata` on the device |
+
+Use `adb -s <serial>` whenever more than one device is attached (`adb devices`). The device tests read the serial
+from `PORT_TEST_ANDROID`.
+
+## 1. Check free space before every install
+
+```powershell
+adb shell df -h /data
+```
+
+Continue only with well over 1 GB available (more for bigger APKs). An `adb install -r` that runs out of space fails
+with `INSUFFICIENT_STORAGE` and can leave the package uninstalled, which deletes its userdata: the player's
+configuration and saves. If space is short, stop and tell the user; do not delete anything on the device yourself
+(not even your own files in `/data/local/tmp`) without their OK. A reboot often reclaims gigabytes that earlier
+incremental installs leaked.
+
+## 2. Install non-incrementally, never uninstall
+
+```powershell
+adb install -r --no-incremental build/apk/<apk>
+```
+
+- `--no-incremental` matters: a plain `adb install` on recent Android streams the APK incrementally and leaves about
+  four times the APK's size behind on `/data` per install until the next reboot. Ten test installs can eat
+  gigabytes.
+- `-r` keeps the app's data. Never `adb uninstall` and never `install` without `-r`: both delete userdata. The same
+  goes for lowering `versionCode`, which Android refuses without an uninstall; versions only go up (see the
+  `release` skill).
+- An APK signed with a different key than the installed one fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE`. Do not
+  "fix" that by uninstalling; build with the matching key (debug key in `build/android/debug.keystore`, or the
+  release key) or ask the user.
+- Run `df` again after the install if several installs follow; a drop of several hundred MB per install means an
+  incremental install slipped through.
+
+## 3. Start through the launcher
+
+The launcher passes the player's choices (renderer, options, game folders) to the game as `PORT_*` environment
+variables; starting the game activity directly skips them and tests a different configuration.
+
+```powershell
+adb shell am start -n <package>/<package>.launcher.LauncherActivity
+```
+
+Press Play in the launcher (ask the user, or `adb shell input tap` on its position from a screenshot). The game
+activity can be started directly only for diagnosis, knowing it runs on defaults:
+`adb shell am start -n <package>/.GameActivity`.
+
+For gamepad input from the PC use the build tools' held presses, since instant `input keyevent` presses get lost in
+games that sample the pad once a frame:
+
+```powershell
+sh ext/android-port-build/tools/pad.sh BUTTON_A DPAD_DOWN BUTTON_A   # PAD_HOLD ms, PAD_GAP s; screenshot to build/pad.png
+```
+
+## 4. Read what happened
+
+```powershell
+adb shell cat /sdcard/Android/data/<package>/files/userdata/<PORT_LOG_FILE>
+adb shell cat /sdcard/Android/data/<package>/files/userdata/<PORT_CRASH_FILE>
+adb logcat -d -s <PORT_LOG_TAG>
+adb logcat -d -b crash
+```
+
+- The host log is the main record (`[host]`, `[dxvk]`, `[gates]` lines). An empty file named `verbose` in userdata
+  turns on the verbose log (file opens and more) at the next start.
+- The crash file is the crash journal: a native signal with host PC and guest function, a Java exception, or "Clean
+  exit" / "Game exited with code N". Hand a crash to the `triage-crash` skill.
+- Other diagnosis files in userdata, read at start: `env.txt` (KEY=VALUE lines set before the Vulkan driver loads),
+  `dxvk.conf` (DXVK options), `turnip-flags.txt` (first line becomes `TU_DEBUG`), `turnip-driver.txt` (path of
+  another Turnip build). Tell the user about any you leave behind; they change the next runs.
+- Pull larger files (`adb pull`) into `build/` of the game repository, which is gitignored.
+
+## 5. Leave the device as you found it
+
+Remove diagnosis files you created in userdata (after saying so), stop the game when done
+(`adb shell am force-stop <package>`), and never touch the player's saves or configuration files without asking.
+When a test needs a changed game configuration, back the file up next to it first (`<file>.bak`) and say where.
