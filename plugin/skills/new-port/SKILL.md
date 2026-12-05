@@ -35,7 +35,10 @@ With the user's approval of name and visibility:
 gh repo create <owner>/<name> --template Plastiquewind/android-port-template --private --clone
 ```
 
-Without GitHub, clone the template and re-point `origin` later. Do not push anything the user has not approved.
+Run it from a folder outside the devkit checkout or worktree: `--clone` makes the new repository a subfolder of the
+current directory, and it must not nest inside another repository. Without GitHub, clone the template and re-point
+`origin` later. Do not push anything the user has not approved. Keep the commits on a branch (step 7); the first push
+to `main` is the user's decision.
 
 ## 2. Rename and fill in
 
@@ -60,6 +63,10 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
   (files that identify the game's folder), `hints.gameFiles`. `app.github` stays empty until releases exist.
 - `PortConfig.java`: `LIBRARY` and its TODOs.
 - `THIRD_PARTY_NOTICES.md`: the game's middleware as it becomes known.
+- `OWNER/NAME` in `.github/ISSUE_TEMPLATE/config.yml` (the issue forms' search link) and in the comment of
+  `.github/workflows/update-manifest.yml` (the `update.json` URL).
+- `README.md`: the template's "Starting a port" steps are finished by this procedure; rewrite the README as the
+  port's own (title, status, identity, build steps) so it does not describe the template.
 
 ## 3. Check the specs
 
@@ -71,7 +78,9 @@ git grep -n -i "example\|mygame\|TODO" -- android tools
 ```
 
 `check_host_generic.py` reads the new `port_game.h` and fails when host code names the game; on a fresh template it
-must pass. The last grep should only show what is meant to stay.
+must pass. Its words are matched as substrings, so a common value such as an executable folder named `System` also hits
+Windows API names (`GetSystemTime`). Those hits are false positives: report them to the user rather than renaming the
+game's files or editing the host. The last grep should only show what is meant to stay.
 
 ## 4. This machine
 
