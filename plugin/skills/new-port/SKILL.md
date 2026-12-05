@@ -32,7 +32,7 @@ The application id can never change after the first public release (updates and 
 With the user's approval of name and visibility:
 
 ```powershell
-gh repo create <owner>/<name> --template Plastiquewind/android-port-template --private --clone
+gh repo create <owner>/<name> --template Plastiquewind/android-port-template --private --clone   # or --public, as approved
 ```
 
 Run it from a folder outside the devkit checkout or worktree: `--clone` makes the new repository a subfolder of the
@@ -65,8 +65,14 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 - `THIRD_PARTY_NOTICES.md`: the game's middleware as it becomes known.
 - `OWNER/NAME` in `.github/ISSUE_TEMPLATE/config.yml` (the issue forms' search link) and in the comment of
   `.github/workflows/update-manifest.yml` (the `update.json` URL).
-- `README.md`: the template's "Starting a port" steps are finished by this procedure; rewrite the README as the
-  port's own (title, status, identity, build steps) so it does not describe the template.
+- `README.md`: the template's README is a guide for the template, not the port's. Replace it wholesale with the
+  port's own, following the structure of the Batman: Arkham City port's README (`BatmanArkhamCityRecomp`): title
+  `<Game> for Android` (the game's name, not the repository's), a one-paragraph description of the port and its
+  method, a work-in-progress notice with the actual status, a "bring your own game" paragraph and an unofficial
+  fan-project disclaimer naming the rights holders, then status and priorities, requirements, configure, build,
+  identity, releases and install sections. Remove every mention of `android-port-template`, "Starting a port",
+  "Use this template", `com.example`, and `OWNER/NAME`. Only describe what exists: steps not yet done (lift, game
+  layer) are marked as such, not as commands.
 
 ## 3. Check the specs
 
