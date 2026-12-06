@@ -1,0 +1,90 @@
+---
+name: launcher-options
+description: "Decide and implement which settings a port's launcher offers: the options in android/port.json (page, type, default, texts, which distributions), what the launcher already provides and must not be duplicated, a baseline set for Direct3D 9 ports (render resolution, graphics preset, frame rate limit, FPS counter, language, touch sensitivity, crash monitor), how the game reads each value, and how defaults are measured. Use when the user asks which settings the launcher should have, wants to add, change or remove a setting, asks why a setting does nothing, or when a port reaches its first playable build. Changes to the launcher's own code are a shared change, covered at the end."
+---
+
+# Launcher options
+
+The launcher is shared; what differs per game is data in `android/port.json` (`ext/android-port-launcher/docs/INTEGRATION.md`
+has the full field reference). A setting is a promise to the player, so each one needs three things: a real effect in
+the game, a default that was measured, and a text a player understands. Run from the game repository's root.
+
+## 1. What the launcher already gives, so you do not repeat it
+
+Game files (folder or ZIP) and distributions, the renderer choice with the Vulkan probe and its reasons, cleanup of
+unused files, texture conversion (when the game provides a backend), update checks, the launcher's own language,
+Diagnostics and About, a "Skip intro movies" switch (`distributions[].intro`). Options are for the rest.
+
+## 2. A baseline for these ports
+
+Offer a setting only if the game can honour it and the player can feel it. Start from this list and cut:
+
+| Page | Option | Type and default | Why, and how to choose the default |
+| --- | --- | --- | --- |
+| display | Render resolution | `choice`: the game's own, then a few heights (for example 540, 720, 900, 1080) | The biggest performance lever. Default to the largest height that holds the frame cap on the priority device from the README, measured with `perf-profile` (`measure_frames`), not guessed |
+| display | Graphics quality | `choice`: "as set in the game", low, medium, high | Only when the game's config files can be driven (shadows, AO, blur, reflections). Applied at each start; first choice leaves the game's own file alone |
+| display | Frame rate limit | `choice`: 30, 40, 45, 60, "screen maximum" | Steadier pacing, less heat. Never above the screen's rate. A cap the refresh rate cannot divide evenly (45 on a 60 Hz screen) judders: say so in the hint or leave it out. Default 60 |
+| display | FPS counter | `choice`: off, frames, frames and times | Reporters quote it; the template already ships it |
+| game | Game language | `choice` with the game's own language codes | Text and speech of the game, separate from the launcher's language. Only if the game ships several |
+| controls | Touch camera sensitivity | `range` (percent, step 5 or 25) | Only with on-screen controls; players ask for it first. The maximum must feel fast enough: test the top value |
+| controls | Button or UI scale | `choice` | Only if the game draws prompts the touch player must hit |
+| diagnostics | Crash monitor | `bool`, off | A second process costs memory; offer it, do not force it |
+
+Leave out: anything per device that the launcher can decide itself (the renderer, texture format), developer-only
+switches (keep those as files in the userdata folder or environment variables, documented in the game's notes), and
+any setting nobody can notice. Fewer, clearer options beat a long list: five pages already exist
+(`game`, `display`, `controls`, `diagnostics`, `about`).
+
+Ask the user to approve the list before writing it; show for each option what it changes in the game.
+
+## 3. Write them in `port.json`
+
+```json
+{
+  "key": "fps_limit",
+  "page": "display",
+  "type": "choice",
+  "default": "60",
+  "title": { "en": "Frame rate limit" },
+  "hint":  { "en": "A lower limit gives steadier pacing and less heat. Never above the screen's refresh rate." },
+  "choices": [ { "value": "30", "title": { "en": "30 fps" } }, { "value": "60", "title": { "en": "60 fps" } } ]
+}
+```
+
+- `key` is `[a-z0-9_]+`. Types: `bool`, `choice` (more than three choices become a list in a dialog), `range` (`min`,
+  `max`, `step`, `unit`; the default must lie on the steps), `text`. `only` limits an option to distributions;
+  `defaultMinRamGiB` makes a `bool` default to on only on phones with enough RAM; `arm64Only`.
+- Give texts in every language the port lists in `app.languages` (a plain string or a map of `en`, `ru`, `de`,
+  `pl`). The hint says what changes and what it costs, in a sentence; it states measured facts, not hopes.
+- `hints.options` is the note under the options (for example that the game's other settings stay in the game).
+- **Changing a default or a key** after a release changes what players already have: a new key starts at its
+  default for everyone; keep old keys working or leave them unused, never repurpose one.
+
+## 4. Make the game read them
+
+An option does nothing until the game reads it:
+
+- Java: `launch.option("key")` after `Launch.attach(this)` in the game's activity.
+- Native: the environment variable `PORT_OPTION_<KEY>` (`ext/android-port-launcher/native/port_env.h`).
+- Settings that rewrite the game's own config files (graphics preset, resolution) are applied by the game layer at each
+  start; log what was written to the host log, so a report shows what ran.
+- Options apply from the next start; the launcher says so. Never apply one by changing files while the game runs.
+
+## 5. Check
+
+```powershell
+python ext/android-port-launcher/tools/launcher.py check --spec android/port.json
+git grep -n "option(\"\|PORT_OPTION_" -- android
+```
+
+Every option key in `port.json` must appear in the grep, and every key in the grep in `port.json`. Then build,
+install with the `device-loop` skill, change each option, start, and read the host log for the effect. Do one run at
+each end of every range. A setting that has no visible or logged effect is removed, not left in.
+
+## 6. When the launcher itself has to change
+
+A new option type, a new page, a new setting shape or a launcher text is a shared change under
+`ext/android-port-launcher/` (its `CLAUDE.md` rules: Java 8, no AndroidX, strings in all four languages, the
+selfcheck in `tests/LauncherSelfcheck.java` extended, no game names, its own commit that touches only that folder).
+Run `python ext/android-port-launcher/tests/run_tests.py` before committing. Sending it upstream
+(`git subtree push --prefix ext/android-port-launcher <url> <branch>`) is the user's decision.

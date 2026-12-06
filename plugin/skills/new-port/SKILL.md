@@ -123,6 +123,10 @@ Failures seen on fresh checkouts and what they meant:
 Install and start it with the `device-loop` skill (free space first, `adb install -r --no-incremental`). Done when
 the launcher opens and shows its pages. Play has no game to run yet; that comes with `analyze-and-lift`.
 
+The launcher ships with the template's neutral look and one option. Choose its settings with `launcher-options` and
+style it (palette, background, icon, loading screen) with `launcher-art` once the game's look is known; neither blocks
+the first lift.
+
 ## 7. Commit
 
 Commit the renamed skeleton on a branch. Keep `local.json`, `keys/`, `build/`, `generated/`, `analysis/` and

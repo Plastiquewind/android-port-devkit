@@ -1,7 +1,7 @@
 {
   "name": "android-port-devkit",
   "version": "0.1.0",
-  "description": "Procedures for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games built on the android-port-* shared repositories: check for existing ports, new port, go public, issue triage and sync with backlog.md, analysis and lift, device loop, crash triage, relift, Win32 shims, profiling, release.",
+  "description": "Procedures for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games built on the android-port-* shared repositories: check for existing ports, new port, go public, issue triage and sync with backlog.md, launcher settings and art, analysis and lift, device loop, crash triage, relift, Win32 shims, profiling, release.",
   "author": {
     "name": "Plastiquewind"
   },
