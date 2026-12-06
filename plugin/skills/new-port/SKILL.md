@@ -10,6 +10,12 @@ the six shared repositories under `ext/` as squashed git subtrees. The goal of t
 launcher opens on a device before any game code is lifted: it proves the toolchain, the shared repositories, the game
 layer, the Java and the launcher spec, so that later failures are about the game.
 
+## Before anything: is there a port already?
+
+Run the `check-existing-ports` skill first, unless it already ran for this game in this conversation and the user
+accepted its verdict. An existing or active port may mean contributing or continuing instead of starting; that is the
+user's decision, taken before any name, repository or build exists.
+
 ## 0. Ask for the names first
 
 Names end up in the package id, in saved data and in public repositories, and the user decides them. Before creating

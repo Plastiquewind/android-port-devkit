@@ -40,6 +40,7 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 
 | Skill | What it does |
 | --- | --- |
+| `check-existing-ports` | Before a port starts: search the user's repositories, GitHub, other hosts and forums for ports, recompilations and engine reimplementations of the same game, and report a verdict for the user to decide on |
 | `new-port` | From the template to a first APK with no game lifted: names, `port_game.h`, `build.json`, `port.json`, `local.json`, `tools/check_toolchain.py` |
 | `analyze-and-lift` | pcrecomp analysis, `augment_catalog`, `gap_seeds`, `config/modules.json`, catalogs, a lift driver around `lift_game`, `make_pe_tables`, the call-protocol and x87 passes |
 | `device-loop` | Free-space check, `adb install -r --no-incremental`, never uninstall, start through the launcher, read the host log, crash journal and logcat |
