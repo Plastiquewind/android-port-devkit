@@ -85,6 +85,26 @@ decide what a build does when the game folder is absent: fail with a clear messa
 and the activity both tolerate a missing drawable). Never read the game's files from anywhere but the player's own
 installation, and do not copy them into the repository to "cache" the result.
 
+Things met on a first run:
+
+- Look in the game's installation before designing: a window splash bitmap (`bin/splash.bmp` or similar) is often the
+  one clean piece of logo art. Old splash bitmaps are tiny (a few hundred pixels) and sit on a flat colour key: cut the
+  key away with a flood fill from the corners **and** wherever the exact key colour remains (gaps inside letters), shave
+  one pixel off the edge, set the logo at about a third of the screen width on your own gradient, and look at a crop
+  at full size before accepting it.
+- `build_apk.py`'s `icon_from_exe` takes the largest image of the executable's first icon group, PNG-encoded or an
+  old DIB (`ext/android-port-build/tools/exe_icon.py` decodes DIBs with the standard library). Old executables often
+  hold only a 128 px image, which is soft on a high-density screen: show it to the user. The adaptive icon's
+  foreground is then an `<inset>` of `drawable-nodpi/ic_game.png` (18 dp on each side); the picture cannot be a themed
+  icon, so the monochrome layer is a drawn silhouette (an own letter or emblem) in its own drawable and in the
+  `mipmap-anydpi-v33` twin, which `icons.py check` demands.
+- Generated images go into the staged resources (`resources(res)` gets that folder), so nothing needs a
+  `.gitignore` entry, and the game's installation is found through an environment variable, `local.json`, then the Steam
+  library folders. When it is missing, stop with a message naming them: the icon drawable the foreground refers to
+  must exist, so only images nothing refers to (the splash, the backdrop) could be skipped.
+- A drawn icon or silhouette: a letter or emblem of your own, built from polygons with `fillType="evenOdd"` for counters,
+  inside the 66 dp circle; render a flat PNG of it (Pillow) for the user before trusting the vector.
+
 ## 6. Check
 
 1. Render the images to PNG and open them at phone and tablet crops (portrait 9:20, landscape 20:9, 16:9, 4:3) before
