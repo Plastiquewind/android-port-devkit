@@ -49,6 +49,12 @@ git): `{"13": {"decision": "ticket PORT-11", "seen": "<updatedAt>"}}`. An issue 
 **changed** when its `updatedAt` is later than `seen` (a new comment, an edit, a reopen), otherwise skipped. Issues
 the user dismissed (question answered, not a bug) get an entry with the decision, so they do not return.
 
+A ticket is not an answer. Also list every open issue that has no comment from the maintainer yet, ticket or not
+(`gh api user --jq .login` gives the signed-in login; then `gh issue list --state open --limit 100 --json
+number,comments --jq '.[] | select([.comments[] | select(.author.login == "<login>")] | length == 0) | .number'`).
+Each of them ends the run with a reply (drafted for `reply-to-issue`) or an explicit decision that none is needed
+(the reporter already got an answer from another user, for example).
+
 List what the pull found as one short table: number, title, state, new or changed, who wrote last (reporter or
 maintainer). Ask which to go through when there are more than a handful.
 
@@ -100,7 +106,7 @@ proposed action. Then, with their yes:
 - **Needs information:** a ticket only if the problem looks real; else a reply asking for exactly what is missing.
 - **Changed issue with a ticket:** add a dated note to the ticket (new device, new log, "still happens on 0.1.4").
 
-For every issue the user wants answered, draft the reply and hand it to the `reply-to-issue` skill; do not post it
+Before drafting, read the maintainer's earlier answers on closed issues for the same topic (`gh issue list --state closed --search "<keywords>"`) and stay consistent with them, linking the issue where it was settled. For every issue the user wants answered, draft the reply and hand it to the `reply-to-issue` skill; do not post it
 here. Update `analysis/issues/triaged.json` for each issue handled, with the new `seen` value.
 
 ## 4. Report

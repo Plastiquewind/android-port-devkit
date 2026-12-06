@@ -30,8 +30,10 @@ sentences, no jargon they cannot look up, one request per question.
 Say only what is true on GitHub. A ticket note is private: do not write "I added your comment to X" or "I noted it
 there" about anything the reporter cannot see; say "I have noted your request along with #6". Do not state
 assumptions about how the port works or why the problem happens unless the user has confirmed them: ask for the
-save, the log and the device instead. The user knows the game and may supply the missing context (what a screenshot
-shows); take it from them and redraft.
+save, the log and the device instead. Do not announce work that is not released or promised (a rework in progress,
+a planned feature): "noted" is enough. When the user says part of an issue is a duplicate of another issue, point
+that part to it and do not ask the reporter to file it again. The user knows the game and may supply the missing
+context (what a screenshot shows); take it from them and redraft.
 
 Check the facts before they go into a draft: the version a fix landed in, whether the reporter's version already has
 it, what the README actually says. Do not claim a cause that is not confirmed ("looks like", "we think" is fine when
