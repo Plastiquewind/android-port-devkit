@@ -49,6 +49,7 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 | `implement-win32-api` | A host shim that answers as Windows does, its C fixture, a Windows oracle, the host lock rules, `check_host_generic.py` |
 | `perf-profile` | Thermal state, `measure_frames`, `profile_cpu`, the `[gates]` lock report, `gpu_passes` with Turnip traces, Turnip flags |
 | `release` | Version and versionCode, the release keystore (`PORT_KEYSTORE`), the GitHub release, `update.json` |
+| `go-public` | When the first playable Android version runs: the port's README, the issue forms and workflows (from the skill's `assets/`), then making the repository public with the user's yes |
 
 ## Install
 
