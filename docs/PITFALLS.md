@@ -139,6 +139,14 @@ line.
 
 ## 64-bit games
 
+**A packed compare lifted as a scalar one is heard as noise.** The lifter's compare pattern, shared with the 32-bit
+lifter, matched `cmpltps` as well as `cmpltss`, so packed compares wrote a mask to lane 0 only and left stale data in
+the other three. An audio library's mixer builds masks that way, and the title music came with a high-pitched noise
+over it. A 32-bit game once had the same symptom from `punpckh*` unpacking the low half. Run `difftest64.py` over the
+middleware DLL itself (its catalogue as the function list, with and without `--clang`): it samples the encodings the
+library really uses and found this in minutes. `rcpps` and `rsqrtps` always differ, since the hardware only
+approximates.
+
 **`.pdata` is not a function list.** In one large executable it held tens of thousands of entries that were chunks
 of other functions rather than starts. It also left out tens of thousands of real functions: leaves that allocate no
 stack and call nothing. Catalogue with `catalog64.py`, which uses `.pdata` as one source among several.
