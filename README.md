@@ -1,9 +1,9 @@
 # android-port-devkit
 
-The development kit for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games: a Claude Code
-plugin with the working procedures, the architecture and the hard-won pitfalls, next to the exact shared code they
-describe. A game's x86 code is lifted to C, compiled for ARM64 together with a Win32 / Direct3D 9 host, and packaged
-with a launcher into an APK; no x86 emulator runs on the phone.
+The development kit for Android ARM64 ports of statically recompiled 32-bit and 64-bit Windows Direct3D 9 games: a
+Claude Code plugin with the working procedures, the architecture and the hard-won pitfalls, next to the exact shared
+code they describe. A game's x86 code is lifted to C, compiled for ARM64 together with a Win32 / Direct3D 9 host, and
+packaged with a launcher into an APK; no x86 emulator runs on the phone.
 
 | Path | What |
 | --- | --- |

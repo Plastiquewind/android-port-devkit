@@ -137,6 +137,28 @@ nothing (a guard against another game's hook addresses). An override registered 
 Link-time wraps (`build.json` `wraps`) are how the game layer hooks game code; confirm any new hook with a one-time log
 line.
 
+## 64-bit games
+
+**`.pdata` is not a function list.** In one large executable it held tens of thousands of entries that were chunks
+of other functions rather than starts. It also left out tens of thousands of real functions: leaves that allocate no
+stack and call nothing. Catalogue with `catalog64.py`, which uses `.pdata` as one source among several.
+
+**Lane-by-lane SSE stays scalar on ARM64.** The lifter used to write each packed instruction as one C statement per
+lane, and clang did not turn those back into vectors. A video decoder's colour conversion then ran at a quarter of
+real time: 7 fps for a 30 fps movie. Emitting one `sse_<form>()` helper per instruction, built on vector extensions,
+cut the conversion's ARM64 code to about a third. A re-lift with those helpers, plus `--opt-module <decoder>=2`,
+brought the movie to full speed. After changing a helper in `cpu64.h`, run `difftest64.py` twice, once with cl and
+once with `--clang`, because each compiler builds a different body.
+
+**`ID3DXEffect::GetParameterByName(hParam, NULL)` returns the parameter itself.** A NULL name returns the handle of
+the parameter that the first argument names, and that argument may itself be a name string. An engine looked up
+every shader constant this way. When the emulation returned 0, no constant was ever set, and every frame rendered
+black.
+
+**`SetTexture` inside a pass must reach the next `CommitChanges`.** A GUI that changes the effect's texture between
+draws inside one pass expects `CommitChanges` to bind it. When the emulation did not mark the effect dirty, every
+draw reused the first texture, and the menu showed black rectangles.
+
 ## The launcher and the app
 
 **A background start of the Vulkan probe is refused, and must not be cached.** When the launcher opened in the

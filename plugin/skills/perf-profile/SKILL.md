@@ -71,6 +71,9 @@ Reading it:
 - `sub_XXXXXXXX` symbols are lifted functions (see `triage-crash` to find their source). A flat profile across
   thousands of lifted functions means generated-code quality is the lever (lifter passes: call protocol, x87 locals),
   not a single hot spot.
+- For a 64-bit game, one lifted module that dominates a thread (a video decoder's loops, say) can be built at a higher
+  level on its own: `build_android64.py --opt-module <MODULE64 id>=2`. Look also for packed SSE that is still lifted
+  lane by lane (long runs of scalar loads and stores in one function); the lifter's `sse_<form>()` helpers vectorise.
 - Host shims and `libdxvk_d3d9.so` share on the render thread show the cost of the Direct3D path.
 - `python ext/android-port-build/tools/gl_share.py <profile dir> --objects build/<task>/obj` gives the OpenGL ES
   share of the game thread when the GLES renderer is in use.

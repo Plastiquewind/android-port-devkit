@@ -1,8 +1,9 @@
 # android-port-devkit: notes for agents
 
-The development kit for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games: a Claude Code
-plugin (`plugin/`), the shared documentation (`docs/ARCHITECTURE.md`, `docs/PITFALLS.md`), and the six shared
-repositories under `ext/` as squashed git subtrees, each with its own `CLAUDE.md`. Start with [README.md](README.md).
+The development kit for Android ARM64 ports of statically recompiled 32-bit and 64-bit Windows Direct3D 9 games: a
+Claude Code plugin (`plugin/`), the shared documentation (`docs/ARCHITECTURE.md`, `docs/PITFALLS.md`), and the six
+shared repositories under `ext/` as squashed git subtrees, each with its own `CLAUDE.md`. Start with
+[README.md](README.md).
 
 ## Layout
 

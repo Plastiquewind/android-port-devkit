@@ -1,6 +1,6 @@
 ---
 name: analyze-and-lift
-description: "Find the functions of a 32-bit Windows game's executable and DLLs with pcrecomp and the x86-recomp-lifter discovery aids, pin the modules in config/modules.json, write the game's lift driver around lift_game, lift to generated/ and write the PE tables, so android-port-build can compile the game. Use whenever the user wants to analyse a game's binaries, lift or re-lift modules, add a DLL to the lift, write or fix a lift driver, chase 'unresolved guest control-flow target' misses with seeds, or asks what goes into config/modules.json."
+description: "Find the functions of a 32-bit Windows game's executable and DLLs with pcrecomp and the x86-recomp-lifter discovery aids, pin the modules in config/modules.json, write the game's lift driver around lift_game, lift to generated/ and write the PE tables, so android-port-build can compile the game; for a 64-bit (PE32+) game, catalog64 and generate64 instead, checked with difftest64. Use whenever the user wants to analyse a game's binaries, lift or re-lift modules, add a DLL to the lift, write or fix a lift driver, chase 'unresolved guest control-flow target' misses with seeds, or asks what goes into config/modules.json."
 ---
 
 # Analyse and lift
@@ -111,3 +111,36 @@ A start the analysis missed shows in the host log as an unresolved guest control
 guest address). Confirm the address is a real function start in a disassembler, add it to an
 `analysis/seeds_<topic>.json`, re-run the catalog step and lift that module again. Fix the cause (a missing vtable,
 a jump table) rather than seeding one address at a time when many cluster together.
+
+## 8. 64-bit games
+
+An x86-64 (PE32+) game takes a different route, described in `docs/ARCHITECTURE.md` of the devkit under "64-bit
+games": no `lift_game`, no PE tables and no whole-program passes. The game's driver, per image:
+
+```powershell
+python ext/x86-recomp-lifter/tools/catalog64.py game_pc/<File>.dll analysis/<module>.catalog
+python $T/lift/generate64.py game_pc/<File>.dll analysis/<module>.catalog generated/<module> --hle-base 0x<range>
+```
+
+1. Rebase the original to the module's private base first, with `pe_rebase.rebase_image(raw, base)`. 64-bit DLLs
+   usually share one preferred base. Check that rebasing back reproduces the original, and write the copy to `game_pc/`.
+2. Give each module its own 64 KiB range of import sentinels (`--hle-base`). The host tells whose import a sentinel is
+   by its range.
+3. Record the module in `config/modules.json`: `name`, `file`, `sha256` of the original, `base`, `hle_base`, `exe`,
+   `path`, and `rebased_sha256`.
+4. Write `generated/modules64.inc`, one `MODULE64(<id>, "<File>.dll", <base>u, <hle_base>u, <imports>, <exe 0/1>)`
+   line per module. Take `<imports>` from `generated/<module>/recomp_meta.json`. The id is the folder name with `-`
+   turned into `_`.
+
+A game's own DLL that the engine imports, such as a movie decoder, is lifted like any other module.
+
+Check the lift against the real CPU, needs Visual Studio:
+
+```powershell
+python $T/lift/difftest64.py game_pc/<File>.dll analysis/<module>.catalog
+python $T/lift/difftest64.py game_pc/<File>.dll analysis/<module>.catalog --clang <path to clang.exe>
+```
+
+The first run builds with cl and tests the scalar bodies of `cpu64.h`. The second tests the vector bodies that the
+ARM64 build uses. `--only mn1,mn2` limits the run to the mnemonics you changed. Build with `build_android64.py` and
+`build_apk.py --host64` (`docs/ARCHITECTURE.md`).
