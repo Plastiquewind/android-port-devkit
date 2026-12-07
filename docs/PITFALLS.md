@@ -155,6 +155,31 @@ the parameter that the first argument names, and that argument may itself be a n
 every shader constant this way. When the emulation returned 0, no constant was ever set, and every frame rendered
 black.
 
+**A spin loop on `lock cmpxchg` deadlocks under the guest lock.** An engine waited for its job workers with
+`while (cmpxchg(&pending, 0, 0) != 0)`, which calls nothing. The thread holding the guest lock never gave it up, the
+workers it waited for never ran, and New Game hung on the loading screen with no host calls at all. The
+`RECOMP_CONTENDED` hook in `cpu64.h` hands the lock over when a `cmpxchg` fails. A spin on plain loads would still
+hang; `debuggerd -b <pid>` (as root) shows it as one thread running lifted code while every other waits in
+`void_sched64_*`.
+
+**Wake only the waiters a change concerns.** The 64-bit scheduler first woke every blocked thread on every hand-over
+of the guest lock. A dozen idle workers each queued for the lock just to test their condition and sleep again, and
+the futex traffic took a fifth of the loading thread's time. Together with the two items below, the fix took one
+game's start from 150 s to 35 s and its first level load from a hang to 90 s.
+
+**Seeks through stdio cost system calls.** Each `fseek` drops the stream's buffer (1 KB in bionic), so a game that
+seeks and reads small pieces paid an `lseek` and a `read` per access: a quarter of the loading thread. The host keeps
+the file position itself and reads through a 128 KB `pread` buffer.
+
+**Cache the dispatcher's lookups in a small table.** A binary search per module table on each guest call took a
+fifth of the CPU. A 1 MB lookup cache missed the CPU caches and still cost as much; 128 KB, misses included (imports
+are no lifted body), fixed it.
+
+**`ID3DXConstantTable::GetConstantElement(h, 0)` of an array is not the array.** An engine walks constants by asking
+for elements until one describes a single value. Returning the array's own handle made it recurse until the guest
+stack overflowed (a fault in the guest stack's guard area right after a level load). Elements and struct members
+need handles of their own.
+
 **`SetTexture` inside a pass must reach the next `CommitChanges`.** A GUI that changes the effect's texture between
 draws inside one pass expects `CommitChanges` to bind it. When the emulation did not mark the effect dirty, every
 draw reused the first texture, and the menu showed black rectangles.
