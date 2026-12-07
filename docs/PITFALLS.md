@@ -163,17 +163,27 @@ the parameter that the first argument names, and that argument may itself be a n
 every shader constant this way. When the emulation returned 0, no constant was ever set, and every frame rendered
 black.
 
-**A spin loop on `lock cmpxchg` deadlocks under the guest lock.** An engine waited for its job workers with
-`while (cmpxchg(&pending, 0, 0) != 0)`, which calls nothing. The thread holding the guest lock never gave it up, the
-workers it waited for never ran, and New Game hung on the loading screen with no host calls at all. The
-`RECOMP_CONTENDED` hook in `cpu64.h` hands the lock over when a `cmpxchg` fails. A spin on plain loads would still
-hang; `debuggerd -b <pid>` (as root) shows it as one thread running lifted code while every other waits in
-`void_sched64_*`.
+**Run guest threads in parallel, not one at a time.** The 64-bit host first ran one guest thread at a time under a
+guest lock, which it handed over every 20000 calls. An engine that splits its frame between a main thread and job
+workers then ran on one core, at 7.9 fps. With lifted code in parallel, the host lock held only around shims, the
+lifted code at -O2 with direct calls, and keyed wakes (the next item), the same spot ran at 17.4 fps. A spin loop on
+`lock cmpxchg` with no call inside also hung New Game under the guest lock, because the workers it waited for never
+ran. Parallel threads need every x86 atomic to be atomic on ARM: the lifter turns LOCK read-modify-writes into
+compare-and-swap loops and `xchg` with memory into an atomic exchange. Plain stores still follow ARM's weaker
+ordering. `debuggerd -b <pid>` (as root) shows where each thread is when something hangs.
 
 **Wake only the waiters a change concerns.** The 64-bit scheduler first woke every blocked thread on every hand-over
 of the guest lock. A dozen idle workers each queued for the lock just to test their condition and sleep again, and
 the futex traffic took a fifth of the loading thread's time. Together with the two items below, the fix took one
-game's start from 150 s to 35 s and its first level load from a hang to 90 s.
+game's start from 150 s to 35 s and its first level load from a hang to 90 s. After the guest lock was gone, one
+shared condition variable still woke every idle worker at each critical-section release, and the main thread spent
+half its time in the kernel. Each blocked thread now sleeps on a condition variable of its own and is woken by the
+keys it waits on; a critical section also spins a while, with the host lock dropped, before it sleeps.
+
+**TLS in the host costs a function call.** The host is a dlopened library, so each `_Thread_local` read goes
+through `tlsdesc_resolver_dynamic`. Hot paths (the host lock every shim takes, the import a COM thunk serves) keep
+per-thread state in the guest CPU's `host` pointer or identify the thread by `__builtin_thread_pointer()` instead.
+The saving was small (1.5% of the main thread); profile before moving anything else out of TLS.
 
 **Seeks through stdio cost system calls.** Each `fseek` drops the stream's buffer (1 KB in bionic), so a game that
 seeks and reads small pieces paid an `lseek` and a `read` per access: a quarter of the loading thread. The host keeps
@@ -181,7 +191,7 @@ the file position itself and reads through a 128 KB `pread` buffer.
 
 **Cache the dispatcher's lookups in a small table.** A binary search per module table on each guest call took a
 fifth of the CPU. A 1 MB lookup cache missed the CPU caches and still cost as much; 128 KB, misses included (imports
-are no lifted body), fixed it.
+are no lifted body), fixed it. With parallel threads each thread has its own cache, so it needs no lock.
 
 **`ID3DXConstantTable::GetConstantElement(h, 0)` of an array is not the array.** An engine walks constants by asking
 for elements until one describes a single value. Returning the array's own handle made it recurse until the guest
@@ -191,6 +201,13 @@ need handles of their own.
 **`SetTexture` inside a pass must reach the next `CommitChanges`.** A GUI that changes the effect's texture between
 draws inside one pass expects `CommitChanges` to bind it. When the emulation did not mark the effect dirty, every
 draw reused the first texture, and the menu showed black rectangles.
+
+**Effect parameters start at the values their source gives them.** When the effect parser skipped initializers
+(`float Scale = 1000.0f;`), an ambient occlusion pass got a radius of 0 and divided by a scale of 0. Its result was
+NaN, which `saturate()` turns into 0, and every lit surface came out as a black silhouette against a correct sky and
+fog. D3DX uploads defaults at `BeginPass`, and so does the host now. To find which post-process pass breaks a
+picture, list its pixel shader in the file `HOST64_FX_WHITE` names: the pass then writes white, so the
+picture changes without a restart, and `HOST64_FX_SHOW` logs the constants a shader gets.
 
 ## The launcher and the app
 

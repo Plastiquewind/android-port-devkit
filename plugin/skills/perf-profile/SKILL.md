@@ -71,9 +71,11 @@ Reading it:
 - `sub_XXXXXXXX` symbols are lifted functions (see `triage-crash` to find their source). A flat profile across
   thousands of lifted functions means generated-code quality is the lever (lifter passes: call protocol, x87 locals),
   not a single hot spot.
-- For a 64-bit game, one lifted module that dominates a thread (a video decoder's loops, say) can be built at a higher
-  level on its own: `build_android64.py --opt-module <MODULE64 id>=2`. Look also for packed SSE that is still lifted
-  lane by lane (long runs of scalar loads and stores in one function); the lifter's `sse_<form>()` helpers vectorise.
+- For a 64-bit game, check the build was `-O2` (the default of `build_android64.py`; `--opt-module <MODULE64 id>=N`
+  sets one module). Look also for packed SSE that is still lifted lane by lane (long runs of scalar loads and stores
+  in one function); the lifter's `sse_<form>()` helpers vectorise. `dispatch` high in a 64-bit profile means many
+  indirect calls or imports; check the generated C calls fixed targets directly (`L_<address>(c)`, not
+  `dispatch(c, 0x...)`).
 - Host shims and `libdxvk_d3d9.so` share on the render thread show the cost of the Direct3D path.
 - `python ext/android-port-build/tools/gl_share.py <profile dir> --objects build/<task>/obj` gives the OpenGL ES
   share of the game thread when the GLES renderer is in use.
@@ -83,9 +85,10 @@ over a fixed 20 s on the same scene, two or three runs each.
 
 ## 3. Host lock contention
 
-Every 10 s the host log has `[gates]` lines: the busiest gated shims (calls), and the shims that held the host lock
-longest and whose callers waited longest (ms). Large wait times mean threads serialise on the host: the fix is a
-shim that does not need the lock (see `implement-win32-api`, section 3), not a faster lock. A `[stall]` block means no
+Every 10 s the host log has `[gates]` lines (a 64-bit game needs `HOST64_GATES=1` in `userdata/env.txt`): the
+busiest gated shims (calls), and the shims that held the host lock longest and whose callers waited longest (ms).
+Large wait times mean threads serialise on the host: the fix is a shim that does not need the lock (see
+`implement-win32-api`, section 3), not a faster lock. A `[stall]` block means no
 guest thread made progress for 5 s and lists what each was blocked in.
 
 ## 4. GPU: time per render pass (Turnip)
