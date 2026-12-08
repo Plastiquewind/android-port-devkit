@@ -1,6 +1,6 @@
 ---
 name: go-public
-description: "Prepare a private Android port repository to become public once its first playable Android version exists: the port's own README with a Status and priorities section, the GitHub issue forms (priorities checkbox, optional save-file ZIP), the issue workflows (language, duplicates, scope) and the labels they need. Use when the user says the port is playable and asks to publish or open the repository, or when a port reaches its first playable build and the repository is still private. Suggest it then; never run it earlier."
+description: "Prepare a private Android port repository to become public once its first playable Android version exists: the port's own README with a Status and priorities section, the GitHub issue forms (priorities checkbox, optional save-file ZIP), the language-check issue workflow. Use when the user says the port is playable and asks to publish or open the repository, or when a port reaches its first playable build and the repository is still private. Suggest it then; never run it earlier."
 ---
 
 # Go public: README and GitHub extras
@@ -60,9 +60,12 @@ Copy-Item "$skill/assets/github/workflows/*" .github/workflows/
   accepts few other file types.
 - Check the YAML parses (`python -c "import yaml,sys; [yaml.safe_load(open(p, encoding='utf-8')) for p in sys.argv[1:]]" .github/ISSUE_TEMPLATE/*.yml`):
   a `: ` inside an unquoted description breaks a form.
-- The scope and duplicate workflows add the labels `multiple problems` and `possible duplicate` to issues and call
-  GitHub Models with the workflow's own token (`models: read`), so the repository needs Actions enabled and Models
-  available to it. After going public, open a test issue and read the workflow runs (`gh run list`): both scripts end with a warning, not a failure, when the model call is refused.
+- The only issue workflow is the language check (`issue-language.yml`): it needs Actions enabled and no secret. After
+  going public, open a test issue in another language and read the run's log (`gh run list`, `gh run view <id> --log`),
+  not only its green tick. Duplicates and scope are not automated: a workflow that asked GitHub Models whether an
+  issue repeats another stopped working when GitHub retired that service on 30 July 2026, and it had failed
+  silently for weeks. Do not rebuild one on a service that needs a model call and a secret; `triage-issues` finds
+  duplicates and several-problems issues when the maintainer goes through them.
 
 Commit this on a branch as its own commit, separate from code.
 

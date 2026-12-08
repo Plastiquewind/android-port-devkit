@@ -24,7 +24,7 @@ sentences, no jargon they cannot look up, one request per question.
 | Acknowledged, ticketed | Say it is confirmed or noted and being looked at; no dates and no promises. Do not quote ticket ids: tickets are private working notes |
 | Fixed | Name the release that contains it (`gh release list`, `gh release view <tag>`), ask them to update and confirm, and say what stays open if only part is fixed |
 | Outside the priorities | Thank them, say plainly that this setup is secondary in the README's "Status and priorities" section, link it, and say it may still be looked at later. Honest, not apologetic, not a promise |
-| Several problems | Ask for one issue per problem, name the parts (the scope workflow may have done this already: read its comment first) |
+| Several problems | Ask for one issue per problem, name the parts |
 | Question or setup problem | Answer it, point at the README section |
 
 Say only what is true on GitHub. A ticket note is private: do not write "I added your comment to X" or "I noted it

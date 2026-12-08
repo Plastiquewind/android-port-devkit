@@ -80,8 +80,9 @@ Read the whole thread, then:
    public issues are public; do not copy them into the repository.
 4. **Reproduce when cheap.** A device and a known build make it quick; say plainly when a report was not reproduced.
 5. **Duplicates.** Search three places and name the hit, not just the fact:
-   - GitHub, open and closed: `gh search issues "<keywords>" --repo <owner>/<name> --state all --limit 20`, and issues
-     the duplicate workflow labelled `possible duplicate` (its comment names the earlier report).
+   - GitHub, open and closed: `gh search issues "<keywords>" --repo <owner>/<name> --state all --limit 20`; search by the
+     symptom's several wordings ("sound lags", "audio distorted", "crackling") and by device, since reporters
+     rarely use the same words. No workflow does this for you.
    - The project and shared backlogs, by keywords, by device and by GPU (`task_search`), including finished tickets
      (a fix may exist in a later version than the reporter runs: compare their port version with the release that
      contains it).
