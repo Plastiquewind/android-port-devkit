@@ -180,6 +180,14 @@ shared condition variable still woke every idle worker at each critical-section 
 half its time in the kernel. Each blocked thread now sleeps on a condition variable of its own and is woken by the
 keys it waits on; a critical section also spins a while, with the host lock dropped, before it sleeps.
 
+**A sleep must not wait on "any change".** A wait with no keys is woken by every change, which suits a predicate the
+scheduler cannot name, but `Sleep(ms)` went through it too. While one guest thread polled with `Sleep`, every
+critical section, SRW lock and event the loading thread released took the scheduler's mutex and woke the sleeper,
+which found nothing to do and slept again: 40% of the loading thread in futex calls, and the polling thread 80% in the
+kernel. `Sleep` now waits on a key nobody notifies, which took one game's start to the menu from 60 s to 30 s and a
+level load from 125 s to 33 s. When `/proc/<pid>/task/*/stat` shows a loading thread with as much system time as user
+time, look for waits that are woken by changes they do not care about.
+
 **TLS in the host costs a function call.** The host is a dlopened library, so each `_Thread_local` read goes
 through `tlsdesc_resolver_dynamic`. Hot paths (the host lock every shim takes, the import a COM thunk serves) keep
 per-thread state in the guest CPU's `host` pointer or identify the thread by `__builtin_thread_pointer()` instead.
