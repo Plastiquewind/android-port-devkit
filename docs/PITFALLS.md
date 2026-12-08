@@ -209,6 +209,16 @@ fog. D3DX uploads defaults at `BeginPass`, and so does the host now. To find whi
 picture, list its pixel shader in the file `HOST64_FX_WHITE` names: the pass then writes white, so the
 picture changes without a restart, and `HOST64_FX_SHOW` logs the constants a shader gets.
 
+**A game may write into a buffer it locked read-only.** One engine filled its static world meshes (terrain, rocks,
+cliffs) under `D3DLOCK_READONLY`. On Windows a managed buffer's lock hands over the buffer's own memory, so the writes
+land. The DXVK bridge gives the guest a copy, and a read-only copy was never written back. DXVK's read-only lock
+uploads nothing either, so every world triangle had zero-filled vertices: trees and characters drew over fog. Buffer
+locks now drop the flag. The way there, without restarts, was `HOST64_D3D_KNOBS`. `decls` lists the vertex formats,
+and `skip` showed which formats drew nothing visible. `magenta` with `force` showed their pixels never reached the
+screen even with depth and culling off. `frame` showed they were drawn into the main pass with sane matrices. Then
+`vbdump` showed the game had written real data at Unlock, under lock flags 0x10. Reading a write-only buffer back
+through the native side is no evidence: it can return zeros whatever the buffer holds.
+
 ## The launcher and the app
 
 **A background start of the Vulkan probe is refused, and must not be cached.** When the launcher opened in the

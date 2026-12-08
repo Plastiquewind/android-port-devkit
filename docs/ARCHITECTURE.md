@@ -273,6 +273,18 @@ where its diagnosis switches go:
 - `HOST64_HIST` reports the newest guest call targets.
 - `HOST64_GATES` adds `[gates]` lines to the 10 s heartbeat: the shims called most, and those that held and waited
   for the host lock longest.
+- `HOST64_D3D_KNOBS=<file>` names a file of words the host re-reads every second while the game runs. Each word
+  writes `[d3d9]` lines to the log or changes the drawing:
+  - `stats`: one line a second of draw and query counts.
+  - `queries-visible`: every occlusion query reports visible.
+  - `decls`: draws a second for each vertex format.
+  - `skip N...` or `only N...`: drop the draws of the formats `decls` numbered, or every other format.
+  - `force N...` with `noz`, `nocull`, `noblend`, `noalphatest`, `nostencil`, `noscissor` or `colorwrite`: switch
+    those render states before each draw of the listed formats. With `magenta` the draws use an opaque magenta pixel
+    shader. With `vbdump` the first draws print their arguments, indices, vertex positions with their clip
+    coordinates, and what the game wrote into each buffer at Unlock.
+  - `frame`: one whole frame of calls, with render target sizes and the vertex format of each draw.
+- `HOST64_DUMP_FX=<folder>` keeps each effect pass's HLSL and each `D3DXCompileShader` source and bytecode.
 
 **Checking the lift.** `difftest64.py <image> <catalog>` assembles each distinct encoding of the image's
 instructions, runs it on the real x86-64 CPU and through the lifted C, and compares registers and flags.
