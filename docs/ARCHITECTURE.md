@@ -285,6 +285,9 @@ where its diagnosis switches go:
     coordinates, and what the game wrote into each buffer at Unlock.
   - `frame`: one whole frame of calls, with render target sizes and the vertex format of each draw.
 - `HOST64_DUMP_FX=<folder>` keeps each effect pass's HLSL and each `D3DXCompileShader` source and bytecode.
+- `HOST64_EVENT_LAG=0` turns off the frame of lag event queries get. By default an event query that is still pending
+  answers done once the event issued before it is done, so the game thread can prepare a frame while the GPU draws the
+  previous one.
 
 **Checking the lift.** `difftest64.py <image> <catalog>` assembles each distinct encoding of the image's
 instructions, runs it on the real x86-64 CPU and through the lifted C, and compares registers and flags.

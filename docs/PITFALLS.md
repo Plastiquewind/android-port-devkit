@@ -265,6 +265,18 @@ came from a gamepad" flag can be kept on the pad's glyphs with a wrap while touc
 85 C) and a scene read 42 to 47 fps against 46 to 51 on a cooler, older build. Check the GPU clock
 (`/sys/class/kgsl/kgsl-3d0/devfreq/cur_freq`) and temperatures before a number counts, and compare builds back to back.
 
+**A busy game thread can be waiting for the GPU.** One game thread showed 100% CPU while the GPU sat at 86%, and the
+frames alternated between 33 and 50 ms. The CPU profile had a quarter of that thread in the driver's
+`vkGetEventStatus` and the polling around it: the engine issued an event query at the start of each frame and spun on
+`GetData` until the GPU had finished all earlier work, so CPU and GPU took turns. Windows drivers queue a frame or
+more ahead. The 64-bit host now answers an event query done once the event issued before it is done
+(`HOST64_EVENT_LAG=0` turns that off), and the scene held 30 fps under vsync with the GPU at 97 to 99%. Cutting
+per-call host overhead first changed nothing, because the time was waiting, not work. Before optimising lifted code,
+look for a driver wait in the game thread's profile.
+
+**Diagnosis switches must stay cheap when on.** A switch that read the clock on every Direct3D call cost 8% of the
+game thread's samples while it was set. Re-read files on a call count, and read environment variables once.
+
 **Use a fixed scene.** Walking around is too noisy to compare builds; a loaded save standing still, a cutscene or the
 title screen, with per-thread CPU time from `/proc` over 20 s, gives stable numbers.
 
