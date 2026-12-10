@@ -6,7 +6,8 @@ description: "Start an Android ARM64 port of a 32-bit Windows Direct3D 9 game fr
 # New port: from the template to a first build
 
 The template (GitHub template repository `Plastiquewind/android-port-template`) holds the game-specific skeleton and
-the six shared repositories under `ext/` as squashed git subtrees. The goal of this procedure is an APK whose
+the six shared repositories under `ext/` as git submodules (clone with `--recursive`; after a plain clone run
+`git submodule update --init`). The goal of this procedure is an APK whose
 launcher opens on a device before any game code is lifted: it proves the toolchain, the shared repositories, the game
 layer, the Java and the launcher spec, so that later failures are about the game.
 
@@ -111,10 +112,10 @@ few hundred MB) into `ext/android-port-native-libs/build/` and compiles Mesa.
 
 Failures seen on fresh checkouts and what they meant:
 
-- A tool that runs `git` inside a source folder that was not fetched yet: update the `ext/android-port-native-libs`
-  subtree (fixed upstream) rather than patching it here.
+- A tool that runs `git` inside a source folder that was not fetched yet: move the `ext/android-port-native-libs`
+  pin forward (fixed upstream) rather than patching it here.
 - Missing headers under `reference/`: the host must include its vendored sources as `../reference/...`; a missing
-  folder means an outdated host subtree.
+  folder means an outdated host pin.
 - `glslangValidator` not found: install the Vulkan SDK or put it on `PATH`.
 - Java errors naming `com.example.port`: a file the rename missed.
 

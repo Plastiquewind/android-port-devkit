@@ -3,7 +3,7 @@
 How a port built on the shared repositories fits together at run time and at build time: the lifted game code, the
 game layer, the Win32 / Direct3D 9 host, the native libraries, the launcher and the app. Paths are those of a game
 repository made from [android-port-template](https://github.com/Plastiquewind/android-port-template), which holds the
-shared repositories under `ext/` as git subtrees. `<package>` is the game's Android package, `<library>` the
+shared repositories under `ext/` as git submodules. `<package>` is the game's Android package, `<library>` the
 `library` of its `android/game/build.json`. Everything up to "Saves and userdata" describes 32-bit games; a 64-bit
 game uses a separate lifter path and host, described in [64-bit games](#64-bit-games).
 

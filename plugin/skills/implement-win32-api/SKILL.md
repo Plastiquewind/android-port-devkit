@@ -82,6 +82,7 @@ It fails when host code (comments aside) contains `sub_XXXXXXXX`, `__wrap_`/`__r
 game's `port_game.h`, its JNI prefix, or the given words. Also pass `--dir ext/android-port-native-libs/dxvk` when
 the bridge changed.
 
-The host is a git subtree. Commit host changes separately from game changes (one commit touching only
-`ext/android-win32-d3d9-host/`), with comments and test names that name no game or port. Pushing them to the shared
-repository (`git subtree push --prefix ext/android-win32-d3d9-host <url> <branch>`) is the user's decision; ask.
+The host is a git submodule. Commit host changes inside `ext/android-win32-d3d9-host/` (switch it to `main` first; a
+submodule starts on a detached HEAD), with comments and test names that name no game or port, then commit the new pin
+in the game repository separately from game changes. Pushing the host repository is the user's decision; ask, and
+push it before any game commit whose pin names the host commit.

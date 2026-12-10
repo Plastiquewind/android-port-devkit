@@ -85,6 +85,6 @@ each end of every range. A setting that has no visible or logged effect is remov
 
 A new option type, a new page, a new setting shape or a launcher text is a shared change under
 `ext/android-port-launcher/` (its `CLAUDE.md` rules: Java 8, no AndroidX, strings in all four languages, the
-selfcheck in `tests/LauncherSelfcheck.java` extended, no game names, its own commit that touches only that folder).
-Run `python ext/android-port-launcher/tests/run_tests.py` before committing. Sending it upstream
-(`git subtree push --prefix ext/android-port-launcher <url> <branch>`) is the user's decision.
+selfcheck in `tests/LauncherSelfcheck.java` extended, no game names, committed inside that submodule, then its new pin in the game).
+Run `python ext/android-port-launcher/tests/run_tests.py` before committing. Pushing the launcher
+repository is the user's decision, and goes before the game's pin is pushed.

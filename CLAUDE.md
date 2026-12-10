@@ -2,7 +2,7 @@
 
 The development kit for Android ARM64 ports of statically recompiled 32-bit and 64-bit Windows Direct3D 9 games: a
 Claude Code plugin (`plugin/`), the shared documentation (`docs/ARCHITECTURE.md`, `docs/PITFALLS.md`), and the six
-shared repositories under `ext/` as squashed git subtrees, each with its own `CLAUDE.md`. Start with
+shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md`. Start with
 [README.md](README.md).
 
 ## Layout
@@ -24,9 +24,10 @@ shared repositories under `ext/` as squashed git subtrees, each with its own `CL
   template). When a tool there changes, change the skill and the docs with it.
 - **Safety in the procedure.** Device steps keep the player's data (`adb install -r --no-incremental`, never
   uninstall, free space first); publishing steps (tags, pushes, releases, new repositories) ask the user first.
-- **Shared code changes go upstream.** A fix under `ext/<name>/` is its own commit touching only that folder; sending
-  it to its repository (`git subtree push --prefix ext/<name> <url> <branch>`) is the user's decision. Pull updates
-  with `git subtree pull --prefix ext/<name> https://github.com/Plastiquewind/<name>.git main --squash`.
+- **Shared code changes go upstream.** `ext/<name>/` is a submodule: a fix is committed inside it, on a branch
+  (`git -C ext/<name> switch main` first, a submodule starts on a detached HEAD), then the new pin is committed in the
+  outer repository. Pushing the shared repository is the user's decision, and it goes before any pin that names the
+  commit. Move a pin to the latest main with `git submodule update --remote ext/<name>` and commit it.
 - English prose. Explain why a step matters instead of shouting MUST.
 
 ## Check

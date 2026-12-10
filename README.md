@@ -11,7 +11,7 @@ packaged with a launcher into an APK; no x86 emulator runs on the phone.
 | `.claude-plugin/marketplace.json` | This repository is its own plugin marketplace, listing `plugin/` |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How lifted code, game layer, host, native libraries, launcher and app fit and talk: processes, JNI, threads, the guest CPU model, the host lock, rendering, audio, userdata |
 | [docs/PITFALLS.md](docs/PITFALLS.md) | Lessons from the first ports: device and data safety, Turnip, memory order, locks, lifting, launcher, measuring |
-| `ext/` | The six shared repositories as git subtrees (below) |
+| `ext/` | The six shared repositories as git submodules (below) |
 
 ## The shared repositories
 
@@ -26,10 +26,14 @@ packaged with a launcher into an APK; no x86 emulator runs on the phone.
 
 A new port starts from [android-port-template](https://github.com/Plastiquewind/android-port-template), which holds the
 same repositories. Here they are for reading, for the skills to point at, and for working on the shared code itself:
-change it under `ext/<name>/` in its own commits and send it upstream with `git subtree push`. Update them with
+commit inside `ext/<name>/` (each is a checkout of its repository; `git -C ext/<name> switch main` first), push it to
+that repository, then commit the new pin here. Clone with `--recursive`, and update them with
 
 ```powershell
-git subtree pull --prefix ext/<name> https://github.com/Plastiquewind/<name>.git main --squash
+git clone --recursive <url>                    # a fresh clone, with the shared repositories
+git submodule update --init                    # an existing clone, after a pull that moved or added a pin
+git submodule update --remote ext/<name>       # move one shared repository to its latest main
+git add ext/<name>; git commit -m "ext/<name>: <what the new pin brings>"
 ```
 
 ## The skills
