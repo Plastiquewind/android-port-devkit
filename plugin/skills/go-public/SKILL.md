@@ -60,9 +60,17 @@ Copy-Item "$skill/assets/github/workflows/*" .github/workflows/
   accepts few other file types.
 - Check the YAML parses (`python -c "import yaml,sys; [yaml.safe_load(open(p, encoding='utf-8')) for p in sys.argv[1:]]" .github/ISSUE_TEMPLATE/*.yml`):
   a `: ` inside an unquoted description breaks a form.
-- The only issue workflow is the language check (`issue-language.yml`): it needs Actions enabled and no secret. After
-  going public, open a test issue in another language and read the run's log (`gh run list`, `gh run view <id> --log`),
-  not only its green tick. Duplicates and scope are not automated: a workflow that asked GitHub Models whether an
+- Two issue workflows, both without a secret, and both need Actions enabled:
+  - The language check (`issue-language.yml`) asks for English and closes such issues after 7 days.
+  - The form check (`issue-form.yml`, script `scripts/issue_form_check.mjs`) labels each new issue `needs-triage`,
+    and labels one whose body is not from a form or misses a required field `needs-form` with a comment naming the
+    missing fields. A daily sweep removes `needs-form` once the body is complete and closes, as not planned, those
+    still incomplete after 7 days. Owners, members and collaborators are never checked, so a test from the owner's
+    account stays silent: test with an issue from a second account.
+  - Create the labels `needs-triage` and `needs-form` (and `needs English`) once, before the first issue arrives.
+  After going public, open a test issue in another language and one in free text from a second account, then read
+  each run's log (`gh run list`, `gh run view <id> --log`), not only its green tick. Duplicates and scope are not
+  automated: a workflow that asked GitHub Models whether an
   issue repeats another stopped working when GitHub retired that service on 30 July 2026, and it had failed
   silently for weeks. Do not rebuild one on a service that needs a model call and a secret; `triage-issues` finds
   duplicates and several-problems issues when the maintainer goes through them.
