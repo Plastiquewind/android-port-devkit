@@ -95,7 +95,7 @@ Things met on a first run:
 - `build_apk.py`'s `icon_from_exe` takes the largest image of the executable's first icon group, PNG-encoded or an
   old DIB (`ext/android-port-build/tools/exe_icon.py` decodes DIBs with the standard library). Old executables often
   hold only a 128 px image, which is soft on a high-density screen: show it to the user. The adaptive icon's
-  foreground is then an `<inset>` of `drawable-nodpi/ic_game.png` (18 dp on each side); the picture cannot be a themed
+  foreground is then an `<inset>` of `drawable-nodpi/ic_game.png` (`android:inset="16.667%"`, i.e. 18 of 108 dp on each side; a fraction, not `18dp`, since dp insets do not scale and shrink the picture wherever the icon is drawn small, such as Settings); the picture cannot be a themed
   icon, so the monochrome layer is a drawn silhouette (an own letter or emblem) in its own drawable and in the
   `mipmap-anydpi-v33` twin, which `icons.py check` demands.
 - Generated images go into the staged resources (`resources(res)` gets that folder), so nothing needs a
