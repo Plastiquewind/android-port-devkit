@@ -27,7 +27,10 @@ Write the port's own README at the repository root, from what exists (read `andr
 `android/game/build.json`, `android/port.json`, the manifest). Structure:
 
 1. Title `<Game> for Android` (the game's name, not the repository's), one paragraph on the port and its method (the
-   x86 code lifted to C, compiled for ARM64 with a Win32 / Direct3D 9 host; no emulator), a work-in-progress notice
+   x86 code lifted to C, compiled for ARM64 with a Win32 / Direct3D 9 host; no emulator), an "original port" notice
+   right below it (this repository is the original Android port of the game, its official builds are published only
+   on its Releases page, and builds from forks are made and supported by their authors, not by this project; link
+   the Releases page), a work-in-progress notice
    with the real status, a "bring your own game" paragraph, and an unofficial fan-project disclaimer naming the
    rights holders.
 2. **Status and priorities.** Keep exactly this heading: the issue forms link to `#status-and-priorities`. List the
