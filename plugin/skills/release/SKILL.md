@@ -65,6 +65,10 @@ python ext/android-port-build/tools/build_apk.py
 **Title:** the bare tag, such as `v0.2.0`. `gh release create` without `--title` gives exactly that; never a title
 like "<Game> for Android 0.2.0".
 
+**APK name:** `<game>-<version>.apk`, the game's name in lower case with hyphens and the version without `v`, such
+as `batman-arkham-city-0.1.8.apk`. The build writes `build/apk/<apk>` without a version, so copy it to that name for
+the upload; the asset's name is the file's.
+
 **Notes for a port's first release**, in this shape (Arkham City's `v0.1.0`):
 
 ```markdown
@@ -93,11 +97,13 @@ Install over <previous version>: settings and saves are kept. Tested on <devices
 ```
 
 Write what changed for players, not how; nothing about builds that were withdrawn or replaced. Save the draft as
-`build/release-notes-<version>.md`, show the user the title and the notes, and publish only after their OK:
+`build/release-notes-<version>.md`, show the user the title, the APK name and the notes, and publish only after
+their OK:
 
 ```powershell
 git push origin v0.2.0
-gh release create v0.2.0 build/apk/<apk> --notes-file build/release-notes-0.2.0.md
+Copy-Item build/apk/<apk> build/apk/<game>-0.2.0.apk
+gh release create v0.2.0 build/apk/<game>-0.2.0.apk --notes-file build/release-notes-0.2.0.md
 ```
 
 Do not mark it as a pre-release if players should be offered it: the launcher ignores pre-releases. After an edit of
