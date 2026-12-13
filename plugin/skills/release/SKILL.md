@@ -9,6 +9,11 @@ A release is outward-facing and hard to undo: a published tag, a signed APK play
 every installed launcher sees. Ask the user before each of: creating the tag, pushing, creating the GitHub release.
 Never invent a version number; propose one and let them choose.
 
+Show every text players will read as a draft first: the release title and notes, and any later edit to a published
+release, however small. Publish only the exact text the user approved. Release title and notes follow one pattern
+for every port, the one of the [Batman: Arkham City port's releases](https://github.com/Plastiquewind/BatmanArkhamCityRecomp/releases)
+(section 4); read the matching release there before drafting.
+
 ## 1. Pick the version
 
 Tags are `vMAJOR.MINOR[.PATCH][-dev|-alpha|-beta|-rcN]`, with at most one digit after a suffix. `build_apk.py`
@@ -55,15 +60,49 @@ python ext/android-port-build/tools/build_apk.py
 - A new keystore, only for a port's first release and only on the user's request:
   `keytool -genkeypair -keystore keys/release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000`.
 
-## 4. Publish (with the user's OK)
+## 4. Draft, then publish (with the user's OK)
 
-```powershell
-git push origin v0.2.0-dev
-gh release create v0.2.0-dev build/apk/<apk> --title "<name> 0.2.0-dev" --notes-file <notes.md>
+**Title:** the bare tag, such as `v0.2.0`. `gh release create` without `--title` gives exactly that; never a title
+like "<Game> for Android 0.2.0".
+
+**Notes for a port's first release**, in this shape (Arkham City's `v0.1.0`):
+
+```markdown
+First public build of the native Android ARM64 port of **<Game>** (<store> PC build).
+
+**Work in progress.** Priorities: <the README's priorities, one line>. Everything else is secondary.
+
+**Bring your own game.** The APK contains no game assets. Copy `<folders>` from your <store> installation to the device (for example `/sdcard/<Game>/game`, or a ZIP) and choose it in the launcher on the **Game** page.
+
+- Android 11 or newer, arm64-v8a. Tested on <device> (<SoC>, <GPU>).
+- Bundles DXVK <version> and Mesa Turnip <version>, both built from source.
+- The launcher checks this repository's releases for updates.
+
+See the [readme](https://github.com/<owner>/<repo>#readme) for status, build instructions and licenses.
 ```
 
-Do not mark it as a pre-release if players should be offered it: the launcher ignores pre-releases. Release notes:
-what changed for players, known issues, the devices it was tested on.
+**Notes for every later release** (Arkham City's `v0.1.4` to `v0.1.8`):
+
+```markdown
+**<version without v>**
+
+- Fixed: <what the player saw, on which devices, in the player's words>.
+- <A new feature or setting, named as the launcher or game shows it, and what it does.>
+
+Install over <previous version>: settings and saves are kept. Tested on <devices>.
+```
+
+Write what changed for players, not how; nothing about builds that were withdrawn or replaced. Save the draft as
+`build/release-notes-<version>.md`, show the user the title and the notes, and publish only after their OK:
+
+```powershell
+git push origin v0.2.0
+gh release create v0.2.0 build/apk/<apk> --notes-file build/release-notes-0.2.0.md
+```
+
+Do not mark it as a pre-release if players should be offered it: the launcher ignores pre-releases. After an edit of
+a published release's title or notes (`gh release edit`, again only after the user approved the draft), run the
+update-manifest workflow by hand so `update.json`, which carries them, follows.
 
 ## 5. update.json
 
