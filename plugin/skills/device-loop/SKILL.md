@@ -18,11 +18,12 @@ Find the names first; they are the game's own, not this plugin's:
 | Log file, crash file, logcat tag | `PORT_LOG_FILE`, `PORT_CRASH_FILE`, `PORT_LOG_TAG` in `android/game/port_game.h` |
 | Userdata | `/sdcard/Android/data/<package>/files/userdata` on the device |
 
-For a 64-bit game (built with `build_android64.py` and `build_apk.py --host64`), the rebased images from the lift
-must also be on the device, in `PORT_GAME_STORAGE` + `/images` (`port_game.h`) unless the launcher sets
-`PORT_PART_IMAGES`. Copy them once and again after every re-lift: `adb push game_pc/<File>.dll <storage>/images/`.
-They are copies of the player's own game files, so they stay on the device and never go into an APK or a release.
-Its diagnosis switches (`HOST64_TRACE`, `HOST64_TRACE_D3D`, `HOST64_TRACE_FILES`) go in `userdata/env.txt`.
+A 64-bit game (built with `build_android64.py` and `build_apk.py --host64`) needs nothing besides the game files the
+player supplies: the loader reads the executable and DLLs from the game folder (or the stored ZIP the game is played
+from), checks each against the size and CRC-32 that `modules64.inc` records, and rebases it in memory. A file of
+another version stops the start with "<path> is not the version this port was made for". Only for development,
+`PORT_PART_IMAGES` in `userdata/env.txt` may name a folder of images already rebased (`game_pc/`). Its diagnosis
+switches (`HOST64_TRACE`, `HOST64_TRACE_D3D`, `HOST64_TRACE_FILES`) go in `userdata/env.txt`.
 
 Use `adb -s <serial>` whenever more than one device is attached (`adb devices`). The device tests read the serial
 from `PORT_TEST_ANDROID`.

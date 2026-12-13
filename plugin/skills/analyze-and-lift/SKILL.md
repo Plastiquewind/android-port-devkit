@@ -126,11 +126,13 @@ python $T/lift/generate64.py game_pc/<File>.dll analysis/<module>.catalog genera
    usually share one preferred base. Check that rebasing back reproduces the original, and write the copy to `game_pc/`.
 2. Give each module its own 64 KiB range of import sentinels (`--hle-base`). The host tells whose import a sentinel is
    by its range.
-3. Record the module in `config/modules.json`: `name`, `file`, `sha256` of the original, `base`, `hle_base`, `exe`,
-   `path`, and `rebased_sha256`.
+3. Record the module in `config/modules.json`: `name`, `file`, `sha256`, `size` and `crc32` of the original, `base`,
+   `hle_base`, `exe`, `path` (below the game folder, such as `bin\File.dll`), and `rebased_sha256`.
 4. Write `generated/modules64.inc`, one `MODULE64(<id>, "<File>.dll", <base>u, <hle_base>u, <imports>, <exe 0/1>)`
-   line per module. Take `<imports>` from `generated/<module>/recomp_meta.json`. The id is the folder name with `-`
-   turned into `_`.
+   line per module and then one `MODULE64_FILE(<id>, <path as a C string>, <size>u, 0x<crc32>u)` line per module. Take
+   `<imports>` from `generated/<module>/recomp_meta.json`. The id is the folder name with `-` turned into `_`. The
+   host loads each image from the player's installation at that path, refuses a file of another size or CRC-32 and
+   rebases it in memory, so nothing rebased is copied to the device.
 
 A game's own DLL that the engine imports, such as a movie decoder, is lifted like any other module.
 

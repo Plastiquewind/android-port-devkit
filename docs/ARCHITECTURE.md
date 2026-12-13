@@ -220,8 +220,11 @@ direct call targets and rip-relative addresses. The game's own driver (in its `t
   preferred base.
 - It catalogues the image and runs `generate64.py <image> <catalog> generated/<module> --hle-base <range>`, giving each
   image its own range of import sentinels.
-- It records the original's and the rebased copy's hashes in `config/modules.json`.
-- It writes `generated/modules64.inc`, one `MODULE64(id, "File.dll", base, hle_base, imports, exe)` line per module.
+- It records in `config/modules.json` the original's SHA-256, size and CRC-32, its path below the game folder and
+  the rebased copy's hash.
+- It writes `generated/modules64.inc`, one `MODULE64(id, "File.dll", base, hle_base, imports, exe)` line per module
+  and one `MODULE64_FILE(id, "bin\\File.dll", size, crc32)` line with where the loader finds the original and what
+  it must be.
 
 **Host.** `ext/android-win32-d3d9-host/host/host64_*.c` (header `host64.h`) is compiled as one translation unit
 around `host64_android.c`:
@@ -248,8 +251,11 @@ around `host64_android.c`:
   takes no lock. Large `ReadFile` reads run without it. A blocking shim drops it while it sleeps; waits name what they
   wait on (`void_sched64_wait_keys`), so a release nobody waits for wakes nobody.
 
-`host64_boot.c` maps the rebased images listed in `modules64.inc`, binds their imports, runs DLL entry points and
-enters the executable. The JNI contract is a subset of the 32-bit one: `nativeConfigure`, `nativeStart`,
+`host64_boot.c` reads each image listed in `modules64.inc` from the player's installation (`MODULE64_FILE`), checks
+its size and CRC-32, moves it to its private base in memory (`void_pe64_rebase`, the same bytes `pe_rebase.py` writes),
+maps it, binds its imports, runs DLL entry points and enters the executable. `host64_files.c` plays the game from a
+stored ZIP like `files.c` (`PORT_MOUNT_GAME`, `zipmount.c`): stored files are read in place, the folder holds the
+unpacked and written ones, and a file only the archive has is copied into the folder before it is written. The JNI contract is a subset of the 32-bit one: `nativeConfigure`, `nativeStart`,
 `nativeSurface`, `nativePause`, `nativeStatus`, `nativeFrameTimes`, `nativeKey`, `nativeGamepad`, `nativeGpuStrings`.
 
 **Build.** Build the native libraries first, as `build_android64.py`'s docstring lists. Then:
@@ -265,9 +271,9 @@ python ext/android-port-build/tools/build_apk.py --host64
 - `build_apk.py --host64` packages the library with the DXVK bridge, libc++ and, when built, Turnip. It packages no
   audio library yet.
 
-**Files on the device.** The game's data is under `PORT_PART_GAME` (default `PORT_GAME_STORAGE "/game"`). The rebased
-images, the driver's copies in `game_pc/`, are under `PORT_PART_IMAGES` (default `PORT_GAME_STORAGE "/images"`).
-Userdata is as for 32-bit games. The host reads `userdata/env.txt` at start, one `KEY=VALUE` per line, and that is
+**Files on the device.** The game, its executable and DLLs included, is under `PORT_PART_GAME` (default
+`PORT_GAME_STORAGE "/game"`) or in the stored ZIP the launcher mounts. For development, `PORT_PART_IMAGES` may name a
+folder of images already rebased, the driver's copies in `game_pc/`, which the loader then reads instead. Userdata is as for 32-bit games. The host reads `userdata/env.txt` at start, one `KEY=VALUE` per line, and that is
 where its diagnosis switches go:
 - `HOST64_TRACE`, `HOST64_TRACE_D3D` and `HOST64_TRACE_FILES` turn on traces.
 - `HOST64_HIST` reports the newest guest call targets.
