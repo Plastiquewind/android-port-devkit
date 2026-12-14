@@ -51,6 +51,7 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 | `triage-crash` | Crash journal and host log, guest function to `sub_XXXXXXXX`, host PC symbolized against the unstripped library, the usual causes in order |
 | `relift-function` | Regenerating single bodies after a lifter or input fix, protocol summaries after a re-lift, wraps of lifted functions in the game layer |
 | `implement-win32-api` | A host shim that answers as Windows does, its C fixture, a Windows oracle, the host lock rules, `check_host_generic.py` |
+| `try-changes` | Changes from a fork or an experiment: risk of each change first, `try/` branches in every repository it touches, branch builds tested against main on the same save and renderer (long runs for timing changes), merge only with the user's OK, bisecting a regression by repository and change |
 | `perf-profile` | Thermal state, `measure_frames`, `profile_cpu`, the `[gates]` lock report, `gpu_passes` with Turnip traces, Turnip flags |
 | `release` | Version and versionCode, the release keystore (`PORT_KEYSTORE`), the GitHub release, `update.json` |
 | `go-public` | When the first playable Android version runs: the port's README, the issue forms and workflows (from the skill's `assets/`), then making the repository public with the user's yes |
