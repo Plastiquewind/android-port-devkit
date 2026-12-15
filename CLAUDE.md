@@ -28,6 +28,11 @@ shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md
   (`git -C ext/<name> switch main` first, a submodule starts on a detached HEAD), then the new pin is committed in the
   outer repository. Pushing the shared repository is the user's decision, and it goes before any pin that names the
   commit. Move a pin to the latest main with `git submodule update --remote ext/<name>` and commit it.
+- **Shared changes reach every existing port.** Each port picks up a shared-repository change when it moves its
+  pin. Skills that change shared code keep current behaviour by default (new behaviour is opted into from the game
+  repository), never rename or remove what game repositories use without a migration path, and check the change
+  in every port on the machine that holds the repository, not only the current one. The full rule is in each
+  shared repository's `CLAUDE.md`; `try-changes` covers risky changes.
 - English prose. Explain why a step matters instead of shouting MUST.
 
 ## Check

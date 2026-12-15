@@ -14,6 +14,10 @@ The host (`ext/android-win32-d3d9-host`) is shared by every port. Two rules shap
   replacements, hooks, wraps of `sub_` functions) goes into the game layer (`android/game/`, declared in
   `port_game.h`). Comments may say which game showed a behaviour in the game's own repository, not in the shared one.
 
+Every other port runs on the same host and gets the change when it moves its pin. A shim that now answers more like
+Windows can still change what another game does, so build and test the change in every port on the machine that
+holds the host, as the host's `CLAUDE.md` describes ("Existing ports run on this code").
+
 ## 1. Find the call
 
 An unimplemented import logs `[void] unimplemented import <name> called from <guest function>` and traps. Note the

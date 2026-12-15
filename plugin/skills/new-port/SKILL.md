@@ -72,6 +72,9 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 - `android/port.json`: `app.label`, `title`, `logTag`, `storage`, `languages`; each part's `marker` and `required`
   (files that identify the game's folder), `hints.gameFiles`. `app.github` stays empty until releases exist.
 - `PortConfig.java`: `LIBRARY` and its TODOs.
+- `CLAUDE.md`: the notes for agents working in the port. Replace the placeholders the comment at its top lists
+  with the names above and delete the comment; keep its rules, among them the one on shared changes reaching the
+  other ports. Add the game's own facts under "Game specifics" as they are learned.
 - `THIRD_PARTY_NOTICES.md`: the game's middleware as it becomes known.
 - `OWNER/NAME` in the comment of `.github/workflows/update-manifest.yml` (the `update.json` URL).
 - `README.md`: the template's README is a guide for the template, not the port's. Delete it (`git rm README.md`).
