@@ -50,8 +50,9 @@ Create it **private** and keep it private until the first playable Android versi
 
 Run it from a folder outside the devkit checkout or worktree: `--clone` makes the new repository a subfolder of the
 current directory, and it must not nest inside another repository. Without GitHub, clone the template and re-point
-`origin` later. Do not push anything the user has not approved. Keep the commits on a branch (step 7); the first push
-to `main` is the user's decision.
+`origin` later. Do not push anything the user has not approved. Commit on `main` (step 7): a private port has no
+one to review a side branch, and work left on one is easily lost or forgotten. The first push is the user's
+decision.
 
 ## 2. Rename and fill in
 
@@ -140,6 +141,6 @@ the first lift.
 
 ## 7. Commit
 
-Commit the renamed skeleton on a branch. Keep `local.json`, `keys/`, `build/`, `generated/`, `analysis/` and
+Commit the renamed skeleton on `main`, locally; push only when the user says so. Keep `local.json`, `keys/`, `build/`, `generated/`, `analysis/` and
 `game_pc/` out of git (the template's `.gitignore` already does); the game's own files and anything derived from them
 never go into the repository.
