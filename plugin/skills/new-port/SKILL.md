@@ -17,6 +17,9 @@ Run the `check-existing-ports` skill first, unless it already ran for this game 
 accepted its verdict. An existing or active port may mean contributing or continuing instead of starting; that is the
 user's decision, taken before any name, repository or build exists.
 
+This procedure fits a Sonnet session. The first lift and first device run that follow it (`analyze-and-lift`) are
+where an Opus session pays off; the `orchestrate` skill says which model each phase needs.
+
 ## 0. Ask for the names first
 
 Names end up in the package id, in saved data and in public repositories, and the user decides them. Before creating

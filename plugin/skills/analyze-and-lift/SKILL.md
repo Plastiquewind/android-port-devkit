@@ -12,6 +12,10 @@ to `analysis/`, `game_pc/` and `generated/`, which stay gitignored and never get
 Long steps (disassembly about an hour for a large executable, call-protocol analysis about 15 minutes) run in the
 background.
 
+A game's first lift and first device run, until it reaches its menu, is the phase where the model matters most:
+suggest an Opus main session, and hand lookups and device passes to the `port-scout` and `device-runner` subagents
+(the `orchestrate` skill). Re-lifts of a port that already plays fit Sonnet.
+
 ## 1. Inputs
 
 - Every image the game loads that is not a Windows system DLL the host answers: the executable, its own DLLs,

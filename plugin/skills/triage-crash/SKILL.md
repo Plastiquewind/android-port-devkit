@@ -8,6 +8,10 @@ description: "Turn a crash of an Android port of a recompiled Windows game into 
 Collect first, theorise second. Every step below reads; none changes the device. Names (package, log and crash file
 names, library) come from the game repository as listed in the `device-loop` skill.
 
+Collecting fits the `device-runner` subagent and address lookups fit `port-scout`. When none of the usual causes in
+section 4 fits, give the saved evidence to the `crash-analyst` subagent (Opus) or switch the main session to Opus
+(the `orchestrate` skill).
+
 ## 1. Collect
 
 ```powershell

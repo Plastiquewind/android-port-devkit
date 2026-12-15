@@ -7,7 +7,7 @@ packaged with a launcher into an APK; no x86 emulator runs on the phone.
 
 | Path | What |
 | --- | --- |
-| `plugin/` | The Claude Code plugin: `.claude-plugin/plugin.json` and its skills under `skills/` (below) |
+| `plugin/` | The Claude Code plugin: `.claude-plugin/plugin.json`, its skills under `skills/` and its subagents under `agents/` (below) |
 | `.claude-plugin/marketplace.json` | This repository is its own plugin marketplace, listing `plugin/` |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How lifted code, game layer, host, native libraries, launcher and app fit and talk: processes, JNI, threads, the guest CPU model, the host lock, rendering, audio, userdata |
 | [docs/PITFALLS.md](docs/PITFALLS.md) | Lessons from the first ports: device and data safety, Turnip, memory order, locks, lifting, launcher, measuring |
@@ -60,6 +60,21 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 | `triage-issues` | Pull the GitHub issues, analyze them (form fields, diagnostic report, attached save), find duplicates in issues and backlog tickets, and make tickets in the project or the shared backlog.md with drafted replies |
 | `reply-to-issue` | Draft a reply, label or closure; publish it only after the user approves the exact text |
 | `sync-issues` | Compare issue states with the tickets made from them and bring them in line both ways, writing to GitHub only with approval |
+| `orchestrate` | Which Claude model each phase needs (Opus for a first lift and device run, unexplained crashes and lifter or host design; Sonnet for routine work; Haiku for lookups), what goes to which subagent, the brief, what is never delegated, one writer per device and repository, escalation |
+
+## The subagents
+
+The main session orchestrates; these do bounded pieces and report back, each on the model its work needs. They are
+called by name through the Agent tool; the `orchestrate` skill says when.
+
+| Agent | Model | What it does |
+| --- | --- | --- |
+| `port-scout` | Haiku | Read-only lookups: address to module and `sub_XXXXXXXX`, call sites, config values, saved logs |
+| `device-runner` | Sonnet | One `device-loop` pass: install, start, collect logs into `build/crash/<date>/`, summarise |
+| `port-builder` | Sonnet | One bounded change with its test (a shim, a re-lift, a launcher option); commits on a branch, never pushes |
+| `perf-runner` | Sonnet | `perf-profile` measurements and A/B comparisons; returns the report table |
+| `crash-analyst` | Opus | `triage-crash` from collected evidence to a cause with evidence and a proposed fix; read-only |
+| `change-reviewer` | Sonnet | Reviews a diff against the shared repositories' rules; one line per finding |
 
 ## Install
 

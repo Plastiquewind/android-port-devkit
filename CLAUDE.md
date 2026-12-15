@@ -8,8 +8,10 @@ shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md
 ## Layout
 
 - `.claude-plugin/marketplace.json`: this repository as a plugin marketplace; it lists `plugin/`.
-- `plugin/.claude-plugin/plugin.json` and `plugin/skills/<name>/SKILL.md`: the plugin. Its install copies only
-  `plugin/`, so keep everything a skill needs inside it.
+- `plugin/.claude-plugin/plugin.json`, `plugin/skills/<name>/SKILL.md` and `plugin/agents/<name>.md`: the plugin.
+  Its install copies only `plugin/`, so keep everything a skill or agent needs inside it.
+- `plugin/agents/`: subagents, each with its model pinned in the frontmatter (`model: haiku|sonnet|opus`). The
+  `orchestrate` skill says which work goes to which agent and model; change the two together.
 - `docs/`: game-neutral architecture and pitfalls.
 - `ext/<name>/`: android-win32-d3d9-host, android-port-native-libs, x86-recomp-lifter, android-port-launcher,
   android-port-app, android-port-build.
