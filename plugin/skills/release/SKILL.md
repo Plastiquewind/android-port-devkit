@@ -62,8 +62,8 @@ python ext/android-port-build/tools/build_apk.py
 
 ## 4. Draft, then publish (with the user's OK)
 
-**Title:** the bare tag, such as `v0.2.0`. `gh release create` without `--title` gives exactly that; never a title
-like "<Game> for Android 0.2.0".
+**Title:** the bare tag, such as `v0.2.0`, always passed as `--title`; never a title like "<Game> for Android
+0.2.0". Without `--title` the release can be created with no title at all, and GitHub then shows something else.
 
 **APK name:** `<game>-<version>.apk`, the game's name in lower case with hyphens and the version without `v`, such
 as `example-game-0.1.8.apk`. The build writes `build/apk/<apk>` without a version, so copy it to that name for
@@ -103,7 +103,8 @@ their OK:
 ```powershell
 git push origin v0.2.0
 Copy-Item build/apk/<apk> build/apk/<game>-0.2.0.apk
-gh release create v0.2.0 build/apk/<game>-0.2.0.apk --notes-file build/release-notes-0.2.0.md
+gh release create v0.2.0 build/apk/<game>-0.2.0.apk --title v0.2.0 --notes-file build/release-notes-0.2.0.md
+gh release view v0.2.0 --json name --jq .name   # must print v0.2.0
 ```
 
 Do not mark it as a pre-release if players should be offered it: the launcher ignores pre-releases. After an edit of
