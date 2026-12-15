@@ -87,6 +87,9 @@ In Claude Code, from anywhere:
 
 Or for one session from a local clone: `claude --plugin-dir <path to android-port-devkit>/plugin`.
 
+Port repositories do not need this by hand: the template's `.claude/settings.json` adds this marketplace and
+enables the plugin, so Claude Code offers to install it on the first session in a port made from the template.
+
 ## License
 
 GPL-3.0-or-later (`LICENSE`). The shared repositories keep their own licenses and notices.

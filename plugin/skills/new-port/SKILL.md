@@ -78,6 +78,9 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 - `CLAUDE.md`: the notes for agents working in the port. Replace the placeholders the comment at its top lists
   with the names above and delete the comment; keep its rules, among them the one on shared changes reaching the
   other ports. Add the game's own facts under "Game specifics" as they are learned.
+- `.claude/settings.json`: keep it as the template has it. It adds the devkit's marketplace and enables this plugin
+  for the repository, so every Claude Code session in the port (and anyone who clones it) gets these skills and
+  subagents without a manual install. It names no game, so nothing in it is renamed.
 - `THIRD_PARTY_NOTICES.md`: the game's middleware as it becomes known.
 - `OWNER/NAME` in the comment of `.github/workflows/update-manifest.yml` (the `update.json` URL).
 - `README.md`: the template's README is a guide for the template, not the port's. Delete it (`git rm README.md`).
@@ -92,6 +95,7 @@ python ext/android-port-launcher/tools/launcher.py check --spec android/port.jso
 python ext/android-port-launcher/tools/icons.py check android/app/res
 python ext/android-win32-d3d9-host/tools/check_host_generic.py --word <game word> --word <engine data word>
 git grep -n -i "example\|mygame\|TODO" -- android tools
+git ls-files .claude/settings.json             # the plugin settings came with the template
 ```
 
 `check_host_generic.py` reads the new `port_game.h` and fails when host code names the game; on a fresh template it
