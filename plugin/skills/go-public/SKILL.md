@@ -85,8 +85,10 @@ Commit this on a branch as its own commit, separate from code.
 Only after the user says yes to each, one at a time:
 
 1. `gh repo edit <owner>/<name> --visibility public --accept-visibility-change-consequences`
-2. The first release (`release` skill), after which `app.github` in `android/port.json` is set for the launcher's
-   update checks and `.github/workflows/update-manifest.yml` builds `update.json`.
+2. The first release (`release` skill). Set `app.github` in `android/port.json` to `<owner>/<name>` and commit it
+   before that release's APK is built: the launcher reads it from the APK, so a first release built without it
+   shows no GitHub link, no Releases and no update check, and its players are never offered the next release.
+   After the release, `.github/workflows/update-manifest.yml` builds `update.json`.
 3. Repository settings the user may want: description, topics, issues enabled, Discussions off or on.
 
 Report what was created and what is still open.

@@ -39,7 +39,10 @@ python ext/android-port-launcher/tools/launcher.py check --spec android/port.jso
 ```
 
 Run the repository's checks (its README lists them) and a device run of the exact build (`device-loop`).
-`android/port.json` must have `app.github` set to `owner/repo` for the launcher to check for updates.
+`android/port.json` must have `app.github` set to `owner/repo` before this build, for the launcher to show the
+GitHub link and Releases and to check for updates. The value is built into the APK: a release built with it empty
+never checks, and above all a first release built that way leaves its players without the next one. If it is
+empty, set it, commit, and only then tag and build.
 
 ## 3. Tag and build with the release key
 

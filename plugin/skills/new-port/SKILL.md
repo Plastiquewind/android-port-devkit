@@ -74,7 +74,8 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 - `android/game/build.json`: `library`, `apk`, `edition` (a short tag; the lifter's call-protocol summary and x87 plan
   carry it, and plans of another edition are refused). Leave `wraps`, `same_unit_wraps`, `x87_slot_modules` empty.
 - `android/port.json`: `app.label`, `title`, `logTag`, `storage`, `languages`; each part's `marker` and `required`
-  (files that identify the game's folder), `hints.gameFiles`. `app.github` stays empty until releases exist.
+  (files that identify the game's folder), `hints.gameFiles`. `app.github` stays empty until the first release
+  is prepared; `go-public` and `release` set it before that APK is built.
 - `PortConfig.java`: `LIBRARY` and its TODOs.
 - `CLAUDE.md`: the notes for agents working in the port. Replace the placeholders the comment at its top lists
   with the names above and delete the comment; keep its rules, among them the one on shared changes reaching the
