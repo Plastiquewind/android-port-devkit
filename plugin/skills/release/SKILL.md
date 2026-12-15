@@ -11,8 +11,8 @@ Never invent a version number; propose one and let them choose.
 
 Show every text players will read as a draft first: the release title and notes, and any later edit to a published
 release, however small. Publish only the exact text the user approved. Release title and notes follow one pattern
-for every port, the one of the [Batman: Arkham City port's releases](https://github.com/Plastiquewind/BatmanArkhamCityRecomp/releases)
-(section 4); read the matching release there before drafting.
+for every port (section 4). When the port already has releases, read the latest one (`gh release view`) before
+drafting, so the new notes match its wording.
 
 ## 1. Pick the version
 
@@ -66,10 +66,10 @@ python ext/android-port-build/tools/build_apk.py
 like "<Game> for Android 0.2.0".
 
 **APK name:** `<game>-<version>.apk`, the game's name in lower case with hyphens and the version without `v`, such
-as `batman-arkham-city-0.1.8.apk`. The build writes `build/apk/<apk>` without a version, so copy it to that name for
+as `example-game-0.1.8.apk`. The build writes `build/apk/<apk>` without a version, so copy it to that name for
 the upload; the asset's name is the file's.
 
-**Notes for a port's first release**, in this shape (Arkham City's `v0.1.0`):
+**Notes for a port's first release**, in this shape:
 
 ```markdown
 First public build of the native Android ARM64 port of **<Game>** (<store> PC build).
@@ -85,7 +85,7 @@ First public build of the native Android ARM64 port of **<Game>** (<store> PC bu
 See the [readme](https://github.com/<owner>/<repo>#readme) for status, build instructions and licenses.
 ```
 
-**Notes for every later release** (Arkham City's `v0.1.4` to `v0.1.8`):
+**Notes for every later release**, in this shape:
 
 ```markdown
 **<version without v>**
