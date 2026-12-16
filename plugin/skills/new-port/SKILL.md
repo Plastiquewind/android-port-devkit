@@ -74,7 +74,10 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 - `android/game/build.json`: `library`, `apk`, `edition` (a short tag; the lifter's call-protocol summary and x87 plan
   carry it, and plans of another edition are refused). Leave `wraps`, `same_unit_wraps`, `x87_slot_modules` empty.
 - `android/port.json`: `app.label`, `title`, `logTag`, `storage`, `languages`; each part's `marker` and `required`
-  (files that identify the game's folder), `hints.gameFiles`. `app.github` stays empty until the first release
+  (folders of game data the port reads, such as the cooked packages, localization and config: they identify the
+  game's folder), `hints.gameFiles`. Not the executable in a 32-bit port: `make_pe_tables.py` links every image
+  into the library, so the game never reads the executable or its DLLs from the folder, and the cleanup may remove
+  them. A 64-bit port reads them from the folder, and there they belong in `required`. `app.github` stays empty until the first release
   is prepared; `go-public` and `release` set it before that APK is built.
 - `PortConfig.java`: `LIBRARY` and its TODOs.
 - `CLAUDE.md`: the notes for agents working in the port. Replace the placeholders the comment at its top lists

@@ -15,6 +15,12 @@ Game files (folder or ZIP) and distributions, the renderer choice with the Vulka
 unused files, texture conversion (when the game provides a backend), update checks, the launcher's own language,
 Diagnostics and About, a "Skip intro movies" switch (`distributions[].intro`). Options are for the rest.
 
+The cleanup removes only what `cleanup.categories` lists. Look at the installed game's folder and list what the
+port never reads: in a 32-bit port the Windows programs and DLLs (every image is linked into the library), a
+multiplayer or online game the port does not run, editors, installers and redistributables. Before listing a folder,
+start the game once with the verbose log (an empty `verbose` file in userdata, removed afterwards) and check that it
+opens no file in it; a part's `marker` and `required` must not name anything a category removes.
+
 ## 2. A baseline for these ports
 
 Offer a setting only if the game can honour it and the player can feel it. Start from this list and cut:
