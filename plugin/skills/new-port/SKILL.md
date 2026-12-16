@@ -78,7 +78,9 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
   game's folder), `hints.gameFiles`. Not the executable in a 32-bit port: `make_pe_tables.py` links every image
   into the library, so the game never reads the executable or its DLLs from the folder, and the cleanup may remove
   them. A 64-bit port reads them from the folder, and there they belong in `required`. `app.github` stays empty
-  until the first release is prepared; `go-public` and `release` set it before that APK is built.
+  until the first release is prepared; `go-public` and `release` set it before that APK is built. Keep
+  `app.adrenoOnly` at `true`: the ports support only Adreno GPUs, and the launcher tells players with another GPU
+  once, before the first start.
 - `PortConfig.java`: `LIBRARY` and its TODOs.
 - `CLAUDE.md`: the notes for agents working in the port. Replace the placeholders the comment at its top lists
   with the names above and delete the comment; keep its rules, among them the one on shared changes reaching the

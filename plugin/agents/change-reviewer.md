@@ -17,6 +17,9 @@ Check, in this order:
 4. Skills and docs: every command and path exists in the shared repositories or the template; frontmatter
    descriptions with a colon are quoted.
 5. Safety steps kept: device steps never uninstall or clear data; publishing steps ask the user.
+6. A change aimed at a GPU other than Adreno (the ports support only Adreno): the new path must run only on the GPU
+   it is meant for (gated on the launcher's GPU check or the host's), and nothing on the Adreno, Turnip or other
+   Adreno renderer paths may change. Flag one that is not gated or that touches those paths as `bug`.
 
 One line per finding: `path:line: severity: problem. fix.` with severity `bug`, `risk` or `nit`. Skip style unless it
 changes meaning. End with the test or check you ran and its result, or "no findings".

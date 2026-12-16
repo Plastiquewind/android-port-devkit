@@ -24,6 +24,7 @@ sentences, no jargon they cannot look up, one request per question.
 | Acknowledged, ticketed | Say it is confirmed or noted and being looked at; no dates and no promises. Do not quote ticket ids: tickets are private working notes |
 | Fixed | Name the release that contains it (`gh release list`, `gh release view <tag>`), ask them to update and confirm, and say what stays open if only part is fixed |
 | Outside the priorities | Thank them, say plainly that this setup is secondary in the README's "Status and priorities" section, link it, and say it may still be looked at later. Honest, not apologetic, not a promise |
+| Unsupported GPU | Use this text, filled in only where it says so: "Thanks for the report. This device's GPU is not an Adreno GPU, and the port supports only Adreno (see [Status and priorities](<README link>#status-and-priorities)); there is no hardware here to reproduce or test fixes on, so this issue is closed. If you can fix it yourself, a pull request is considered under the rules in the README: no change on Adreno, and evidence from your own device that it works." Label `gpu-unsupported`, close as not planned; both only with the user's yes, like every post |
 | Several problems | Ask for one issue per problem, name the parts |
 | Question or setup problem | Answer it, point at the README section |
 

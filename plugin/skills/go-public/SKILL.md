@@ -40,7 +40,18 @@ Write the port's own README at the repository root, from what exists (read `andr
 2. **Status and priorities.** Keep exactly this heading: the issue forms link to `#status-and-priorities`. List the
    priorities in order (the renderer the port is built and tuned for, the input device it is played with, the
    cooling it needs) and say what is secondary, so a reporter sees it before filing. Ask the user for the
-   priorities; do not guess them from the code.
+   priorities; do not guess them from the code. Then the GPU rule every port follows: only Adreno GPUs are
+   supported. Add this paragraph unchanged:
+
+   > **Only Adreno GPUs are supported.** Devices with any other GPU (ARM Mali or Immortalis, Samsung Xclipse,
+   > Imagination PowerVR and others; this includes most Exynos, MediaTek and Google Tensor devices) may run the
+   > port, but problems on them are not investigated or fixed, and bug reports from them are closed. The launcher
+   > says so once, before the first start. Pull requests that fix something on another GPU are considered, but the
+   > maintainer has no way to check that they work: such a pull request must not change anything on Adreno, must
+   > include evidence from the contributor's own device (device, GPU, driver version, before and after), and may
+   > break again in a later release without notice.
+
+   The launcher's warning is `"adrenoOnly": true` under `app` in `android/port.json`; check it is set.
 3. Requirements, configure, build, identity, releases and update checks, install and supply the game, checks,
    layout. Describe only what exists.
 4. **License and credits.** Do not copy this section from another port's README: each port's history differs, and a
@@ -83,13 +94,18 @@ $skill = "<path of this skill>"
 Copy-Item "$skill/assets/github/ISSUE_TEMPLATE" .github/ISSUE_TEMPLATE -Recurse
 Copy-Item "$skill/assets/github/scripts" .github/scripts -Recurse
 Copy-Item "$skill/assets/github/workflows/*" .github/workflows/
+Copy-Item "$skill/assets/github/pull_request_template.md" .github/
 ```
 
 - `OWNER/NAME` in `ISSUE_TEMPLATE/config.yml` (the search link) and in `bug_report.yml` and `feature_request.yml`
   (the link to the README's priorities) becomes the real repository.
 - The required "Project priorities" checkbox, in both forms: add the priorities as the README states them after the
   link, in the label (for example the supported GPU driver, the input device, the cooling), and what gets less
-  attention.
+  attention. Keep the sentence that only Adreno GPUs are supported.
+- The required "GPU" field of `bug_report.yml` (Adreno or Other) stays as it is: `triage-issues` and the form check
+  rely on it. The diagnostic report's GPU line is the authority when the two disagree.
+- `pull_request_template.md` asks a change aimed at another GPU for evidence from the contributor's device and a
+  statement that nothing changes on Adreno; it needs no edits.
 - The optional "Save file" field of `bug_report.yml`: replace its `TODO` with the real folder where the port keeps
   saves (`Android/data/<package>/files/userdata` or the `PORT_GAME_STORAGE` path). Saves go in as a ZIP: GitHub
   accepts few other file types.

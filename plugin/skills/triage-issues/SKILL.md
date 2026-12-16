@@ -62,8 +62,12 @@ maintainer). Ask which to go through when there are more than a handful.
 
 Read the whole thread, then:
 
-1. **Form fields.** Device, port version, renderer, the diagnostic report, the optional save. A missing field that
-   matters (a crash with no report, a performance report with no renderer) becomes a question in the reply.
+1. **Form fields.** Device, port version, GPU, renderer, the diagnostic report, the optional save. A missing field
+   that matters (a crash with no report, a performance report with no renderer) becomes a question in the reply.
+   **GPU first:** the ports support only Adreno GPUs. Read the GPU from the diagnostic report's GPU line ("not
+   supported by this port" marks one the launcher recognised as another GPU); fall back to the form's GPU field
+   when there is no report, and trust the report when the two disagree. A report from a GPU that is not Adreno is
+   classified "unsupported GPU" and gets no further analysis and no ticket.
 2. **Diagnostic report.** Read it with the `triage-crash` skill's habits: host log lines, crash journal, the guest
    function or host symbol, then the usual causes. For performance reports use `perf-profile`'s measurements as the
    yardstick, and check the thermal state and GPU against the README's priorities.
@@ -88,7 +92,7 @@ Read the whole thread, then:
      contains it).
    - The README and docs, in case it is a documented limitation or a known non-priority.
 6. **Classify:** bug, feature, question, user setup problem, duplicate of an issue or ticket, outside the priorities,
-   cannot act yet (needs information), or several problems bundled.
+   unsupported GPU, cannot act yet (needs information), or several problems bundled.
 
 ## 3. Act on the analysis
 
@@ -104,6 +108,9 @@ proposed action. Then, with their yes:
   version already contains the fix.
 - **Duplicate of an issue:** note which one is the original; the reply points to it.
 - **Question or setup problem:** no ticket; a reply only.
+- **Unsupported GPU:** no ticket. Propose the label `gpu-unsupported` and the "Unsupported GPU" reply of
+  `reply-to-issue`, closing as not planned. If the issue is a pull request or offers a fix, say so to the user
+  instead: it is judged by the README's rule for such pull requests.
 - **Needs information:** a ticket only if the problem looks real; else a reply asking for exactly what is missing.
 - **Changed issue with a ticket:** add a dated note to the ticket (new device, new log, "still happens on 0.1.4").
 
