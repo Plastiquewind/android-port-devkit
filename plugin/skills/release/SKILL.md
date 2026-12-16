@@ -38,6 +38,13 @@ git log --oneline -5
 python ext/android-port-launcher/tools/launcher.py check --spec android/port.json
 ```
 
+Check the signing key before anything else, and before the version is even proposed: `keys/release.jks` (or the
+`keystore` in `local.json`, or `PORT_KEYSTORE`) must exist, and the latest receipt `build/apk/<apk>.json` should
+say `signing` with that keystore, not `debug keystore`. If the port has no keystore yet, `new-port` should have made
+one; make it now as described there (with the user's OK), and tell the user that the debug-signed build on their
+test device will not take the release as an update: back its `userdata` up before switching. If the receipts are
+debug-signed while a keystore exists, `local.json` does not point at it; fix that first.
+
 Run the repository's checks (its README lists them) and a device run of the exact build (`device-loop`).
 `android/port.json` must have `app.github` set to `owner/repo` before this build, for the launcher to show the
 GitHub link and Releases and to check for updates. The value is built into the APK: a release built with it empty
@@ -60,8 +67,8 @@ python ext/android-port-build/tools/build_apk.py
 - Every release of a port uses the same keystore forever. Losing it means no updates for existing installs. `keys/`
   is gitignored; never commit, print or upload the keystore or its password, and remind the user to keep a backup
   outside the repository if none exists.
-- A new keystore, only for a port's first release and only on the user's request:
-  `keytool -genkeypair -keystore keys/release.jks -alias release -keyalg RSA -keysize 4096 -validity 10000`.
+- A new keystore belongs to a port's setup (`new-port`, section 4), not its first release, and is made only with the
+  user's OK; one per port, never another port's.
 
 ## 4. Draft, then publish (with the user's OK)
 

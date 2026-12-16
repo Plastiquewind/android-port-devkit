@@ -21,6 +21,9 @@ opening the repository. Everything below is the user's decision, step by step; t
   (`git log --all --stat -- game_pc analysis generated`). A public repository exposes its whole history; if the
   history holds such files, stop and tell the user before anything else.
 - `THIRD_PARTY_NOTICES.md` is no longer the template's TODO (step 1b).
+- The port has its own release keystore (`keys/release.jks`, set in `local.json`) and the latest build receipt
+  `build/apk/<apk>.json` is signed with it, not with the debug key. If not, make it now (`new-port`, section 4,
+  with the user's OK), before anything is published: the first release cannot be built without it.
 
 ## 1. The README
 

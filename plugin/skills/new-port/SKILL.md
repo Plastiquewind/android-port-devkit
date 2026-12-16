@@ -1,6 +1,6 @@
 ---
 name: new-port
-description: "Start an Android ARM64 port of a 32-bit Windows Direct3D 9 game from the android-port-template repository up to a first APK that builds, installs and opens its launcher, with no game lifted yet. Covers naming (repository, Java package, library, APK, log names), port_game.h, build.json, port.json, local.json and tools/check_toolchain.py. Use whenever the user wants to begin a new port, set up a new game on the shared android-port repositories, fill in the template, or asks why a fresh port does not build."
+description: "Start an Android ARM64 port of a 32-bit Windows Direct3D 9 game from the android-port-template repository up to a first APK that builds, installs and opens its launcher, with no game lifted yet. Covers naming (repository, Java package, library, APK, log names), port_game.h, build.json, port.json, local.json, the port's release keystore and tools/check_toolchain.py. Use whenever the user wants to begin a new port, set up a new game on the shared android-port repositories, fill in the template, or asks why a fresh port does not build."
 ---
 
 # New port: from the template to a first build
@@ -114,6 +114,27 @@ Windows x64, Python 3.11+ (`pip install pefile capstone unicorn pyelftools`), An
 platform android-37.0, NDK 27.2.12479018 and CMake, JDK 17+, Git for Windows (meson calls its POSIX tools), the
 Vulkan SDK's `glslangValidator`. Copy `local.example.json` to `local.json` (gitignored) and set only what is not
 found: `android_sdk`, `java_home`; `ANDROID_SDK_ROOT`, `JAVA_HOME` and `NINJA` win over it.
+
+**The port's release keystore, now, before the first build.** Without one, `build_apk.py` signs with the local
+debug key. Every test install is then debug-signed, and the first release, signed with the release key, will not
+install over it: the only way across is an uninstall, which deletes the saves on the test device. A port found
+without a key at its first release has made exactly that mistake. With the user's OK (a signing key is their
+identity for the port), make one key per port, never shared with another port, and a random password that is never
+printed:
+
+```powershell
+New-Item -ItemType Directory -Force keys | Out-Null
+python -c "import secrets,sys; open(sys.argv[1],'w',newline='').write(secrets.token_urlsafe(32))" keys/release.password
+& "$env:JAVA_HOME\bin\keytool.exe" -genkeypair -keystore keys/release.jks -storetype PKCS12 -alias release `
+    -keyalg RSA -keysize 4096 -validity 10000 -dname "CN=<Game> Android port" `
+    -storepass:file keys/release.password -keypass:file keys/release.password
+```
+
+and set `"keystore": "keys/release.jks"`, `"key_alias": "release"`, `"keystore_password_file":
+"keys/release.password"` in `local.json`. Check that `git check-ignore keys/release.jks local.json` prints both.
+Tell the user to back both files up outside the repository: losing either means no player gets another update.
+From here on every build, test builds included, is signed with this key, and the build receipt
+`build/apk/<apk>.json` says so in `signing`.
 
 ## 5. First build
 
