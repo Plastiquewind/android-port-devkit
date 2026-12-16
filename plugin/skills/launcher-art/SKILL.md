@@ -28,7 +28,8 @@ In `android/port.json`, `theme` (the full list is in `ext/android-port-launcher/
   one accent (`accent`, `accentDark`), and the button set (`primaryFill` a dark shade of the accent, `accentDark` an
   outline clearly lighter than the fill, `playGlow` saturated, `playParticles` light). Text on the cards at least 4.5:1
   (`text` on `card`), the label on the Play button at least 4.5:1 against its glow.
-- `playEffect`: `pulse` (quiet), `sparkle` (pulse, highlight, particles) or `none`.
+- `playEffect`: `none`, written out. The Play button does not animate; leaving the key out gives the launcher's
+  default, `sparkle`. Use `pulse` or `sparkle` only when the user asks for an animated button.
 - Several distributions: a `theme` per distribution for the Play button only, and tell them apart by shape in the icon
   as well as by colour.
 - `titleFont` is a system font family (`sans-serif-medium`, `serif-bold`, ...): no font files.
