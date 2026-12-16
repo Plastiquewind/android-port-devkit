@@ -20,6 +20,7 @@ opening the repository. Everything below is the user's decision, step by step; t
   `generated/`, extracted assets). Check `git ls-files` and the history for them first
   (`git log --all --stat -- game_pc analysis generated`). A public repository exposes its whole history; if the
   history holds such files, stop and tell the user before anything else.
+- `THIRD_PARTY_NOTICES.md` is no longer the template's TODO (step 1b).
 
 ## 1. The README
 
@@ -38,9 +39,37 @@ Write the port's own README at the repository root, from what exists (read `andr
    cooling it needs) and say what is secondary, so a reporter sees it before filing. Ask the user for the
    priorities; do not guess them from the code.
 3. Requirements, configure, build, identity, releases and update checks, install and supply the game, checks,
-   layout, license. Describe only what exists.
+   layout. Describe only what exists.
+4. **License and credits.** Do not copy this section from another port's README: each port's history differs, and a
+   copied one credits the wrong origin. Only the first port, the one the shared repositories were made from, was
+   built directly on phys-winner's ports. Every later port runs on those shared repositories, so its credits say:
+   - GPL-3.0-or-later, see `LICENSE`;
+   - what was written for this port (its own game layer; and, for a 64-bit port, the 64-bit host and lifting tools);
+   - that it runs on the shared repositories made from the first port by this port's author (link that port: the
+     shared repositories' `THIRD_PARTY_NOTICES.md` name it), and anything taken from another port (touch controls,
+     launcher options), naming it;
+   - what those repositories hold from phys-winner's ports, by way of their Unreal Tournament 3 port, piece by
+     piece, as each shared repository's `THIRD_PARTY_NOTICES.md` states it at the current pin: the Win32 /
+     Direct3D 9 host and runtime (Heroes V, itself based on The Void), the x86 lifting tools (The Void and Heroes V;
+     a 64-bit port uses only the OpenGL ES renderer's Direct3D 9 from the host), the launcher and `zipmount.c`
+     (their launcher base), DXVK's Android WSI (Frostpunk), the build tools;
+   - the third-party components by name, pointing at `THIRD_PARTY_NOTICES.md`, the thanks to phys-winner, and any
+     image in the repository that is not the port's own, with its source and license.
+
+   Name only components the APK really ships: list the built APK's `assets/native-licenses/` and `lib/arm64-v8a/`
+   (a 64-bit port ships no OpenAL Soft or Oboe).
 
 Ask the user to read it before it is committed.
+
+## 1b. The third-party notices
+
+`THIRD_PARTY_NOTICES.md` at the root is what the launcher's licenses page shows, and a new port starts with the
+template's TODO there. Before going public it must be filled: the same origin as the README's credits, the
+retained-notice table of the host and lifter (from their `THIRD_PARTY_NOTICES.md` at the current pins), the shipped
+native libraries with the file names of `assets/native-licenses/` in the built APK, and a section on the game: its
+rights holders, the middleware found in its images (look for the names in the executable and in its
+`Binaries` folder rather than guessing), which of its modules are translated into `lib<library>.so`, and that none
+of the game's files are in the repository. If it still holds the TODO, write it before anything goes public.
 
 ## 2. Issue forms and workflows
 
