@@ -130,7 +130,16 @@ signing certificate, SHA-256) and attaches `update.json` to the latest release. 
 **Check for updates**, and offer an APK only with the same package and signing certificate.
 
 Once per repository: Settings > Actions > General > Workflow permissions: Read and write; then run the workflow by
-hand the first time (Actions > Update manifest > Run workflow). Locally, for checking:
+hand the first time (Actions > Update manifest > Run workflow).
+
+The workflow must read the signing certificate with apksigner from build-tools 36.0.0 on Java 17, as the launcher's
+`ci/update-manifest.yml` does at its current main: the runner's newest build-tools under its default Java failed to
+verify release APKs, and the run stayed green with `"signer": null` in `update.json`, which costs players the warning
+about an update signed with another key. Before the first release, compare the port's copy with the template
+(`git diff --no-index ext/android-port-launcher/ci/update-manifest.yml .github/workflows/update-manifest.yml`; only the
+header's repository name should differ) and copy it again when it lags. `--require-signer` in the template needs the
+launcher pin at the commit that adds it or later; with an older pin, keep the Java 17 and build-tools 36.0.0 steps and
+leave that flag out until the pin moves. Locally, for checking:
 
 ```powershell
 python ext/android-port-launcher/tools/update_manifest.py --repo <owner>/<repo> --out build/update.json
@@ -138,6 +147,14 @@ python ext/android-port-launcher/tools/update_manifest.py --repo <owner>/<repo> 
 
 ## 6. Verify
 
-After the workflow ran: the latest release has `update.json` with the new versionCode; an older install on the device
+After the workflow ran: the latest release has `update.json` with the new versionCode and a `signer` equal to the
+`signer_certificate_sha256` of the build receipt, not `null`:
+
+```powershell
+gh release download <tag> -p update.json -O - | python -c "import json,sys; print(json.load(sys.stdin)['latest']['apk']['signer'])"
+```
+
+A `null` there is a release left half done: fix the workflow (section 5) and run it by hand before reporting the
+release as published. An older install on the device
 shows the update in the launcher (About page or **Check for updates**); installing the downloaded APK over it keeps
 the saves.

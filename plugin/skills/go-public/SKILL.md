@@ -116,11 +116,17 @@ Commit this on a branch as its own commit, separate from code.
 
 Only after the user says yes to each, one at a time:
 
-1. `gh repo edit <owner>/<name> --visibility public --accept-visibility-change-consequences`
+1. The repository's description, set in the same step as the visibility: a public repository without one shows an
+   empty line under its name in search results and on the user's profile. Draft it in one line, in the shape
+   `Native Android ARM64 port of <Game> (<store> PC build): static recompilation, Win32/D3D9 host, DXVK on Turnip.
+   Bring your own game.`, show it with the visibility question, and after the yes:
+   `gh repo edit <owner>/<name> --description "<text>"`, then
+   `gh repo edit <owner>/<name> --visibility public --accept-visibility-change-consequences`. Check both with
+   `gh repo view <owner>/<name> --json description,visibility`.
 2. The first release (`release` skill). Set `app.github` in `android/port.json` to `<owner>/<name>` and commit it
    before that release's APK is built: the launcher reads it from the APK, so a first release built without it
    shows no GitHub link, no Releases and no update check, and its players are never offered the next release.
    After the release, `.github/workflows/update-manifest.yml` builds `update.json`.
-3. Repository settings the user may want: description, topics, issues enabled, Discussions off or on.
+3. Repository settings the user may want: topics, issues enabled, Discussions off or on.
 
 Report what was created and what is still open.
