@@ -13,7 +13,7 @@ opening the repository. Everything below is the user's decision, step by step; t
 ## 0. Check it is time
 
 - The game runs on a device and a release APK could be built (`release` skill). If not, say what is missing instead
-  of going on.
+  of going on. `first-release` lists what usually comes before this point.
 - Ask whether to make the repository public now, and whether the first release goes with it. Making it public,
   creating a release and pushing are never done without a yes.
 - The repository must hold none of the game's own files or anything derived from them (`game_pc/`, `analysis/`,

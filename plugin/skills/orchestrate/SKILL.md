@@ -24,6 +24,7 @@ more than the model.
 | Changes to `x86-recomp-lifter` passes, the host lock, the guest CPU model or anything every port relies on | **Opus** | Must keep every existing port working (`try-changes`) |
 | Routine iteration on a port that already plays: a shim, a re-lift, a launcher option, a known crash class | Sonnet | Bounded, testable, the skill says how |
 | `perf-profile` measuring; interpreting the numbers into a change | Sonnet; Opus when the bottleneck is not obvious | Measuring is procedure, the cause is not always |
+| `first-release` audit and its routine steps (input, menus, languages, launcher) | Sonnet | Each step is bounded; its crashes and memory-order faults follow the rows above |
 | `triage-issues`, `sync-issues`, `reply-to-issue`, `release`, `go-public`, `launcher-art` | Sonnet | Judgement on text, approvals stay with the user |
 
 Haiku is not a main-session model for port work; it is for subagents whose answer the orchestrator checks.
