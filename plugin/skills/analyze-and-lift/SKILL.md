@@ -26,6 +26,60 @@ suggest an Opus main session, and hand lookups and device passes to the `port-sc
   lifter's `pe_rebase.py` (`rebase_image(raw, base)`; it relocates without touching imports). A lifted DLL must run at
   the base it was lifted at.
 
+### Before lifting a DLL: does it need a lift at all?
+
+A large redistributable DLL (D3DX is the usual one: `d3dx9_NN.dll`, `d3dx10_NN.dll`, hours of lifting) is often
+imported for a handful of functions the host already implements under another version's name. List what the game's
+modules really import from it, and look each name up in the host:
+
+```powershell
+python -c "import pefile,sys; pe=pefile.PE(sys.argv[1]); [print(e.dll.decode(), i.name.decode() if i.name else i.ordinal) for e in list(getattr(pe,'DIRECTORY_ENTRY_IMPORT',[]))+list(getattr(pe,'DIRECTORY_ENTRY_DELAY_IMPORT',[])) for i in e.imports]" game_pc/<game>.exe
+git -C ext/android-win32-d3d9-host grep -n "<Function>" -- host
+```
+
+When the host covers what the game calls, and the rest belongs to paths a shipping build does not take (editor
+tools, mesh import, runtime shader compiling, another renderer), do not lift the DLL:
+
+- Leave it out of `config/modules.json` and name it in `port_game_pseudo_dlls` (`android/game/game.c`).
+- An entry in `port_game_dll_aliases` is not enough for a pseudo-DLL: its imports are looked up by their own DLL
+  name (`thunk_for` in `host/pe.c`), and `void_shim_find` falls back only between the few versions it names.
+  Register the version the game imports from the game layer instead, in a file such as
+  `android/game/d3dx_versions.c` whose shims call the host's implementation of the same stdcall signature:
+
+  ```c
+  #include "host.h"
+  typedef struct { const char *dll, *name; const void_shim *target; } forward_t;
+  static void forward(forward_t *f)
+  {
+      const void_shim *t = __atomic_load_n(&f->target, __ATOMIC_ACQUIRE);
+      if (!t) {
+          if (!(t = void_shim_find(f->dll, f->name, 0))) void_fatal("%s!%s has no host implementation", f->dll, f->name);
+          __atomic_store_n(&f->target, t, __ATOMIC_RELEASE);
+      }
+      t->fn();   /* the target reads the guest arguments and pops them itself */
+  }
+  #define FORWARD(from, to, symbol) \
+      static forward_t symbol##_##from##_fw = { to, #symbol, NULL }; \
+      static void symbol##_##from##_entry(void) { forward(&symbol##_##from##_fw); } \
+      static const void_shim symbol##_##from##_shim VOID_SHIM_SECTION = \
+          { #from ".dll", #symbol, 0, symbol##_##from##_entry };
+  FORWARD(d3dx9_NN, "d3dx9_43.dll", D3DXCompileShader)
+  ```
+
+  Forward only names whose signature is the same in both versions. Leave the uncovered ones out: they trap with
+  their name if a run ever reaches them, which says exactly what to implement, or that the DLL needs lifting after
+  all.
+
+### Reuse another port's lift of the same file
+
+Middleware runtimes (PhysX, Bink, the MSVC runtimes, D3DX) recur across ports. When another port on this machine has
+lifted a file with the same SHA-256, at a base that is free in this game's layout, with the same
+`x86-recomp-lifter` pin (`git submodule status ext/x86-recomp-lifter` in both), copy its `config/modules.json` entry
+(hash, base, `jump_tables`), `config/<module>.functions.json`, `generated/input/<file>` and `generated/<module>/`,
+plus the game-layer settings the module needs (registry values, aliases). Check before relying on it: the original
+matches its SHA-256, rebasing it to the base gives exactly the copied `generated/input/<file>`, and `report.json`'s
+`image_sha256` matches that file. Then only the dispatch merge and `make_pe_tables.py` run, not the lift.
+
 ## 2. Find the functions
 
 For the executable:
@@ -77,6 +131,15 @@ Each game keeps its own small driver in `tools/` (it knows the game's inputs). I
    `generated/input/<file>`.
 2. Metadata roots: export entries, relocated pointers from non-code sections into code, SafeSEH handlers. Drop
    roots outside known code (extents) or the decoder lifts data.
+
+   Microsoft-built system and SDK DLLs often have no `.rdata`: the linker merged it into `.text`, so the CRT
+   initializer tables (`__xi`/`__xc`, walked by `_initterm`), vtables and C++ unwind maps sit in a code section and a
+   "non-code sections only" rule never sees them. Check the section list (`pefile`'s `pe.sections`); when there is
+   no `.rdata`, also take relocations whose site is in a code section but outside every catalog extent, and keep a
+   target only when it is not inside a known body, not a relocation site itself, not in a PE data directory, and
+   decodes linearly to a `ret` or `jmp` without `00 00`, never-compiled instructions or a relocation straddling an
+   instruction (strings and number tables fail these). The symptom of missing them is a trap at startup inside the
+   DLL's CRT init with caller 0, and every entry of one initializer table missing at once.
 3. `lift_game.collect_functions(binary, [], (), label=..., compact=True, pointer_entries=roots | catalog_starts,
    jump_tables=...)` returns `info, imports, decoder, functions, rejected`. Add delay-import names to `imports`.
 4. `lift_game.emit_functions(generated/<name>, imports, decoder, functions, label=..., header_name="functions.h",
@@ -114,7 +177,9 @@ takes hours on some giants); they go into their own `<source>_giants.c` so the r
 A start the analysis missed shows in the host log as an unresolved guest control-flow target (a lift trap with the
 guest address). Confirm the address is a real function start in a disassembler, add it to an
 `analysis/seeds_<topic>.json`, re-run the catalog step and lift that module again. Fix the cause (a missing vtable,
-a jump table) rather than seeding one address at a time when many cluster together.
+a jump table, a pointer table in a merged `.rdata`, section 5) rather than seeding one address at a time when many
+cluster together. A trap inside a redistributable DLL is also the moment to ask whether that DLL needs lifting at
+all (section 1).
 
 ## 8. 64-bit games
 
