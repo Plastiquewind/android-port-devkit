@@ -169,6 +169,31 @@ missing, it runs `call_protocol.py` / `x87_locals.py` first (about 15 minutes ea
 `android/game/build.json`. The build does not compare them with the generated bodies: after a re-lift that changes
 bodies, delete both files so they are made again, or build with `--no-call-protocol` while testing.
 
+### Keep the bring-up loop short
+
+Until the game reaches its menu, the lift changes often and every hour spent waiting on a build is an hour of the
+user's. Each step has a cheap form:
+
+- **Build without the plans.** Build with `--no-call-protocol` and package the library as it is; the plans cost
+  about 30 minutes after every re-lift that changes bodies, and they change speed, not behaviour. Make them again
+  (delete both files) once the lift has settled, before measuring performance.
+
+  ```powershell
+  python ext/android-port-build/tools/build_android.py --shared --jobs 14 --no-call-protocol
+  python ext/android-port-build/tools/build_apk.py --library build/android/lib<library>.so
+  ```
+
+- **Lift only what changed.** `--module <name>` for the one module whose input or catalog moved. A DLL lifts in
+  seconds to minutes; a large executable (150 000+ functions) takes 30-60 minutes, so batch its seeds and fixes into
+  one re-lift instead of one per miss.
+- **Make slow analysis tools resumable.** A tool that emulates or decodes thousands of sites (a protector's call
+  redirection, a dispatcher table) prints progress per stage to a log file (not through `| tail`, which shows nothing
+  until the end), caches its expensive results keyed by the input's SHA-256 so a fix to a later stage does not redo
+  them, bounds every walk (distance from the entry, rounds, instruction count), and is tried on a sample of 20-50
+  sites before the full run.
+- **Overlap the waits.** While a lift or build runs, read the next crash's evidence, prepare the next seeds or the
+  next shim; start the device run as soon as the APK exists.
+
 Bodies longer than `optnone_lines[<module>]` / `optnone_default` lines are compiled without optimisation (clang
 takes hours on some giants); they go into their own `<source>_giants.c` so the rest of their file keeps inlining.
 
