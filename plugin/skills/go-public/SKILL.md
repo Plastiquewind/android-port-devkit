@@ -120,8 +120,16 @@ Copy-Item "$skill/assets/github/pull_request_template.md" .github/
     else the form's GPU field) also gets `gpu-unsupported`; the check never closes it for that. Owners, members and
     collaborators are never checked, so a test from the owner's account stays silent: test with an issue from a
     second account.
-  - Create the labels `needs-triage`, `needs-form` and `gpu-unsupported` (and `needs English`) once, before the first
-    issue arrives.
+  - Create the labels the two checks use once, before the first issue arrives, with exactly these colours and
+    descriptions, so that every port's issue list looks the same (`--force` updates a label that already exists):
+
+    ```powershell
+    gh label create needs-triage --color ededed --description "New issue, not yet looked at" --force
+    gh label create needs-form --color ededed --description "Not from a form or missing a required field" --force
+    gh label create "needs English" --color ededed --description "Not written in English; asked to translate" --force
+    gh label create gpu-unsupported --color B60205 --description "Report from a GPU other than Adreno; only Adreno is supported" --force
+    ```
+
   After going public, open a test issue in another language and one in free text from a second account, then read
   each run's log (`gh run list`, `gh run view <id> --log`), not only its green tick. Duplicates and scope are not
   automated: a workflow that asked GitHub Models whether an
