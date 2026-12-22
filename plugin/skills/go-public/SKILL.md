@@ -116,9 +116,12 @@ Copy-Item "$skill/assets/github/pull_request_template.md" .github/
   - The form check (`issue-form.yml`, script `scripts/issue_form_check.mjs`) labels each new issue `needs-triage`,
     and labels one whose body is not from a form or misses a required field `needs-form` with a comment naming the
     missing fields. A daily sweep removes `needs-form` once the body is complete and closes, as not planned, those
-    still incomplete after 7 days. Owners, members and collaborators are never checked, so a test from the owner's
-    account stays silent: test with an issue from a second account.
-  - Create the labels `needs-triage` and `needs-form` (and `needs English`) once, before the first issue arrives.
+    still incomplete after 7 days. A bug report from a GPU other than Adreno (by the diagnostic report's GPU line,
+    else the form's GPU field) also gets `gpu-unsupported`; the check never closes it for that. Owners, members and
+    collaborators are never checked, so a test from the owner's account stays silent: test with an issue from a
+    second account.
+  - Create the labels `needs-triage`, `needs-form` and `gpu-unsupported` (and `needs English`) once, before the first
+    issue arrives.
   After going public, open a test issue in another language and one in free text from a second account, then read
   each run's log (`gh run list`, `gh run view <id> --log`), not only its green tick. Duplicates and scope are not
   automated: a workflow that asked GitHub Models whether an

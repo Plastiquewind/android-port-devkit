@@ -109,8 +109,9 @@ proposed action. Then, with their yes:
   version already contains the fix.
 - **Duplicate of an issue:** note which one is the original; the reply points to it.
 - **Question or setup problem:** no ticket; a reply only.
-- **Unsupported GPU:** no ticket. Propose the label `gpu-unsupported` and the "Unsupported GPU" reply of
-  `reply-to-issue`, closing as not planned. If the issue is a pull request or offers a fix, say so to the user
+- **Unsupported GPU:** no ticket. Propose the label `gpu-unsupported` (the form check sets it on most bug reports;
+  check that it is right, and add it where it is missing, such as on feature requests) and the "Unsupported GPU"
+  reply of `reply-to-issue`, closing as not planned. If the issue is a pull request or offers a fix, say so to the user
   instead: it is judged by the README's rule for such pull requests.
 - **Needs information:** a ticket only if the problem looks real; else a reply asking for exactly what is missing.
 - **Changed issue with a ticket:** add a dated note to the ticket (new device, new log, "still happens on 0.1.4").
