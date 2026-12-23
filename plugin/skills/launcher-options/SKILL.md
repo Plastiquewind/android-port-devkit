@@ -100,14 +100,16 @@ git grep -n "option(\"\|PORT_OPTION_" -- android
 
 Every option key in `port.json` must appear in the grep, and every key in the grep in `port.json`. Then build,
 install with the `device-loop` skill, change each option, start, and read the host log for the effect. Do one run at
-each end of every range. A setting that has no visible or logged effect is removed, not left in.
+each end of every range. Remove a setting only when it is shown to do nothing (the game's code never uses the value, or
+the port never passes it on) or when it breaks something. Not seeing an effect in the scenes that were tried is not
+such proof: the setting stays, and the report says that its effect was not seen.
 
 For graphics settings, a value that arrives in the config file does not prove an effect:
 
 - Change one setting at a time from the same baseline, in a scene that repeats (a loaded checkpoint standing still, a
   scripted cutscene). Measure the baseline first and last; the difference between the two is the noise.
-- Use a scene that contains the effect: lens flares need a light in view, reflections need water or glass. No
-  difference in one scene is not yet a reason to remove a setting.
+- Use a scene that contains the effect: lens flares need a light in view, reflections need water or glass. A
+  difference proves that a setting works; no difference proves nothing about the rest of the game.
 - Compare the frame's GPU work as well as fps. Under a frame limit fps stays the same while busy share times clock
   shows the cost.
 - Look at the whole picture, not only at the effect. An engine may tie other things to a switch, such as the colour
