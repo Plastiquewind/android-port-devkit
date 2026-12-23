@@ -1,6 +1,6 @@
 {
   "name": "android-port-devkit",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "description": "Procedures for Android ARM64 ports of statically recompiled 32-bit Windows Direct3D 9 games built on the android-port-* shared repositories: check for existing ports, new port, the checklist to a first release, go public, issue triage and sync with backlog.md, launcher settings and art, analysis and lift, device loop, crash triage, relift, planning a feature with the user before it is built, trying fork or experimental changes on branches, Win32 shims, profiling, release; an orchestrate skill and subagents that match each task to a Claude model (Haiku, Sonnet, Opus).",
   "author": {
     "name": "Plastiquewind"

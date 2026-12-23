@@ -134,8 +134,12 @@ See the [readme](https://github.com/<owner>/<repo>#readme) for status, build ins
 - Fixed: <what the player saw, on which devices, in the player's words>.
 - <A new feature or setting, named as the launcher or game shows it, and what it does.>
 
-Install over <previous version>: settings and saves are kept. Tested on <devices>.
+Updating from any earlier version keeps your settings and saves. Tested on <devices>.
 ```
+
+The last line names no version: "Install over 0.1.5" reads as if only that version could be updated. It is true when
+every earlier release has the same package and signing key and a lower versionCode (`versions.json` of the latest
+release lists them).
 
 Write what changed for players, not how; nothing about builds that were withdrawn or replaced. Save the draft as
 `build/release-notes-<version>.md`, show the user the title, the APK name and the notes, and publish only after
