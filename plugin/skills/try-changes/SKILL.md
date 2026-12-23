@@ -40,7 +40,8 @@ git switch -c try/<topic>                  # the game repository, when the game 
 ```
 
 One change per commit, so a single change can be dropped later. Build the test APK from the branches with a dev
-version above the installed one (`release` skill: versionCode), so it installs over the player's build with `-r`:
+version above the installed one (`release` skill, section 1: the suggested number and its versionCode), so it
+installs over the player's build with `-r`:
 
 ```powershell
 python ext/android-port-build/tools/build_apk.py --version <next>-dev

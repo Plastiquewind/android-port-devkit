@@ -22,6 +22,7 @@ more than the model.
 | First `analyze-and-lift` of a game and its first run on a device, until the game reaches its menu | **Opus** | Unknown engine, unresolved control flow, missing shims and crashes that interact; every decision shapes the port |
 | An unexplained crash, hang or corruption (`triage-crash` finds no usual cause) | **Opus** | Reasoning across lifted C, host, memory order and driver |
 | Changes to `x86-recomp-lifter` passes, the host lock, the guest CPU model or anything every port relies on | **Opus** | Must keep every existing port working (`try-changes`) |
+| Planning a feature: the plan, the mockup and the talk with the user (`plan-feature`) | **Opus** | A wrong design costs more than the model, above all in code every port shares; once approved, most of the building fits Sonnet |
 | Routine iteration on a port that already plays: a shim, a re-lift, a launcher option, a known crash class | Sonnet | Bounded, testable, the skill says how |
 | `perf-profile` measuring; interpreting the numbers into a change | Sonnet; Opus when the bottleneck is not obvious | Measuring is procedure, the cause is not always |
 | `first-release` audit and its routine steps (input, menus, languages, launcher) | Sonnet | Each step is bounded; its crashes and memory-order faults follow the rows above |
@@ -55,6 +56,8 @@ Keep in the main session:
 
 - Anything that publishes or is hard to undo: pushes, tags, releases, GitHub comments, making a repository public,
   moving a submodule pin, merging a `try/` branch. These need the user's yes, and the user talks to the main session.
+- Planning a feature (`plan-feature`): a subagent cannot talk to the user or know what they said. Nothing is built, by
+  the main session or a subagent, until the user has approved the plan and, for anything visible, the mockup.
 - Decisions about the player's data on the device (deleting files, changing configuration).
 - The first bring-up's decisions themselves; subagents may gather for them.
 - Work smaller than the brief that would describe it.
@@ -76,7 +79,8 @@ A subagent knows nothing of the conversation. Every brief gives:
 2. The skill to follow, by name, and the section if only part applies.
 3. The concrete inputs: addresses, file paths, build to install, the scene to measure, the log lines that matter.
 4. What done is, and the shape of the answer (a table, a file:line list, a diff summary, a cause with evidence).
-5. What it must not do, when the agent's own limits are not enough for this task.
+5. For a step of a planned feature: the approved plan and mockup, and which step this is.
+6. What it must not do, when the agent's own limits are not enough for this task.
 
 Example:
 

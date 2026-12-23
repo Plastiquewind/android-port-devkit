@@ -1,20 +1,51 @@
 ---
 name: release
-description: "Publish a release of an Android port built with android-port-build: choose and tag the version, check the derived versionCode, build with the release keystore (PORT_KEYSTORE), create the GitHub release with the APK, and get update.json built so installed launchers offer the update. Use whenever the user wants to cut, tag, sign, publish or ship a release or a test build for players, bump the version, set up update checks, or asks why an update does not install or is not offered."
+description: "Publish a release of an Android port built with android-port-build: suggest a version from what changed since the last release and tag the chosen one, check the derived versionCode, build with the release keystore (PORT_KEYSTORE), create the GitHub release with the APK, and get update.json built so installed launchers offer the update. Use whenever the user wants to cut, tag, sign, publish or ship a release or a test build for players, bump the version, set up update checks, asks which version number fits, or asks why an update does not install or is not offered."
 ---
 
 # Release a port
 
-A release is outward-facing and hard to undo: a published tag, a signed APK players install, and an update offer
-every installed launcher sees. Ask the user before each of: creating the tag, pushing, creating the GitHub release.
-Never invent a version number; propose one and let them choose.
+A release is outward-facing and hard to undo: a published tag, a signed APK players install, and an update offer every
+installed launcher sees. Ask the user before each of: creating the tag, pushing, creating the GitHub release. The
+version number is theirs too: suggest one from what changed (section 1) and let them choose.
 
 Show every text players will read as a draft first: the release title and notes, and any later edit to a published
 release, however small. Publish only the exact text the user approved. Release title and notes follow one pattern
 for every port (section 4). When the port already has releases, read the latest one (`gh release view`) before
 drafting, so the new notes match its wording.
 
-## 1. Pick the version
+## 1. Suggest the version
+
+Read what changed since the last release before naming a number. In the game repository:
+
+```powershell
+gh release list                                   # the latest release and its tag
+git log --oneline <last tag>..HEAD
+git diff --submodule=log <last tag> HEAD -- ext   # what the moved pins bring
+```
+
+List the changes players notice, one line each, and let the biggest one decide:
+
+| The biggest change | Raise | After 0.1.5 |
+| --- | --- | --- |
+| Fixes, better speed, a new setting or choice, a small change to a feature that exists | PATCH | 0.1.6 |
+| Something players could not do before: a new screen, menu, editor or renderer | MINOR, PATCH back to 0 | 0.2.0 |
+| The user calls the port finished | MAJOR | 1.0.0 |
+
+- Several small changes stay a PATCH: their count does not matter, only the biggest.
+- When nothing players notice has changed, say so and suggest not releasing.
+- 1.0.0 never follows from a list of changes. Suggest it only when the user says the port is finished.
+- A first release is `v0.1.0`.
+
+Show the user the list, the suggested number and the reason in one line, then let them choose: "0.2.0: the layout
+editor is new; the other four changes are fixes."
+
+Trial builds carry the number suggested when they are made, with a suffix (`0.2.0-dev1`). That number is a working
+name, not a decision: work the suggestion out again before the release, because the changes may have grown. It can
+rise freely. A release below a trial build cannot be installed over it, since Android refuses the lower versionCode;
+tell the user when a device has such a trial build.
+
+### Tags and versionCode
 
 Tags are `vMAJOR.MINOR[.PATCH][-dev|-alpha|-beta|-rcN]`, with at most one digit after a suffix. `build_apk.py`
 takes the version from a `v*` tag on the checked-out commit (or `--version`) and derives the versionCode from it:

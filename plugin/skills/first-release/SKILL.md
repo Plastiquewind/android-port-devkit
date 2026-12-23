@@ -1,6 +1,6 @@
 ---
 name: first-release
-description: "The checklist from a port that reaches its main menu to its first public release: a playthrough smoke test, gamepad and touch input, offline menu cleanup, languages and audio-language fallback, launcher options and art, memory-order and performance checks, storage cleanup, going public and the release itself, each step with its exit check and the skill that does it. Use when a port first reaches its main menu, when the user asks what is left before a first release, what the next step is, or for a checklist or plan to a first playable build; also to audit a port against the list and make backlog tickets from what is missing."
+description: "The checklist from a port that reaches its main menu to its first public release: a playthrough smoke test, gamepad and touch input, offline menu cleanup, languages and audio-language fallback, launcher options and art, the settings menu over the running game, memory-order and performance checks, storage cleanup, going public and the release itself, each step with its exit check and the skill that does it. Use when a port first reaches its main menu, when the user asks what is left before a first release, what the next step is, or for a checklist or plan to a first playable build; also to audit a port against the list and make backlog tickets from what is missing."
 ---
 
 # First release: from the main menu to v0.1.0
@@ -17,10 +17,13 @@ Run from the game repository's root. Take the game's names from `android/game/po
 
 Before doing anything, find out which items are already done: read `git log --oneline`, the game layer
 (`android/game/*.c`, `build.json` wraps), `android/port.json` (`app.languages`, `app.github`, `app.adrenoOnly`,
-`options`, `theme`), and whether `README.md`, `.github/ISSUE_TEMPLATE/` and `keys/release.jks` exist. Report each step
-below as done, partly done (say what is missing) or not started. Another port on the same machine that already
-released is the best reference for how a step looked in practice: read its history for the same step, but copy
-nothing game-specific into shared code.
+`app.overlayMenu`, `options`, `theme`), and whether `README.md`, `.github/ISSUE_TEMPLATE/` and `keys/release.jks`
+exist. Report each step below as done, partly done (say what is missing) or not started. Another port on the same
+machine that already released is the best reference for how a step looked in practice: read its history for the same
+step, but copy nothing game-specific into shared code.
+
+A step that needs something new for the player, rather than a fix or a setting from the baseline, goes through
+`plan-feature` first: a plan, a mockup of what is visible, and the user's approval before any code.
 
 If the user wants the list tracked, make one backlog.md ticket per open step in the port's own backlog (the
 `backlog` CLI or MCP server, as `triage-issues` describes; check it serves this repository first), after the user
@@ -70,11 +73,15 @@ Exit check: each offered language starts, with its text and with voice or the fa
 ## 5. Launcher options and look
 
 - Options: `launcher-options` (the baseline set for Direct3D 9 ports, defaults measured on the device).
+- **The settings menu over the running game** (`app.overlayMenu`): required, not an extra. `launcher-options`,
+  section 6, says what it needs, which settings go in and how it is tested. When the shared code cannot hold the game
+  yet, as with the 64-bit host, that is open work before the release: tell the user early.
 - Theme, icon, backdrop and loading splash: `launcher-art`.
 - The cleanup categories (`cleanup.categories`, described in `launcher-options`): what in the installed game
   folder the port never reads, such as Windows-only programs, redistributable installers or an online-only game.
 
-Exit check: every option has a visible effect in the game, and the launcher no longer shows the template's look.
+Exit check: every option has a visible effect in the game, the menu opens over the running game and passes the test
+list in `launcher-options`, and the launcher no longer shows the template's look.
 
 ## 6. Memory order and threads
 
