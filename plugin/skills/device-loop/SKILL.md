@@ -9,6 +9,10 @@ A port APK is large (tens of MB packaged, over 1 GB of free space needed while i
 saves live in the app's own external files folder, and the device is usually a single handheld shared with the
 player. Every step below protects one of those.
 
+Build with the commands in the game repository's `CLAUDE.md`, not from memory: some games need a switch that plain
+`build_apk.py` does not pass, and without it the APK builds cleanly and crashes at the start. An APK whose size differs
+by megabytes from the last good one needs an explanation before it is installed.
+
 Find the names first; they are the game's own, not this plugin's:
 
 | What | Where |
@@ -78,6 +82,9 @@ games that sample the pad once a frame:
 sh ext/android-port-build/tools/pad.sh BUTTON_A DPAD_DOWN BUTTON_A   # PAD_HOLD ms, PAD_GAP s; screenshot to build/pad.png
 ```
 
+In the game's menus take a screenshot before every press that confirms something. A lost direction press leaves the
+highlight on another entry, and that entry can be "New Game", which overwrites the save.
+
 ## 4. Read what happened
 
 ```powershell
@@ -100,4 +107,7 @@ adb logcat -d -b crash
 
 Remove diagnosis files you created in userdata (after saying so), stop the game when done
 (`adb shell am force-stop <package>`), and never touch the player's saves or configuration files without asking.
+Loading a save is not read-only either: many games autosave as soon as a checkpoint loads. Before a test that loads
+one, copy the saves to the PC with their checksums, restore them afterwards and compare. Saves may lie outside the
+game's documents folder, for example in the folder of a store's cloud saves, so look for them first.
 When a test needs a changed game configuration, back the file up next to it first (`<file>.bak`) and say where.

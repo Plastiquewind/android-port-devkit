@@ -28,7 +28,7 @@ Offer a setting only if the game can honour it and the player can feel it. Start
 | Page | Option | Type and default | Why, and how to choose the default |
 | --- | --- | --- | --- |
 | display | Render resolution | `choice`: the game's own, then a few heights (for example 540, 720, 900, 1080) | The biggest performance lever. Default to the largest height that holds the frame cap on the priority device from the README, measured with `perf-profile` (`measure_frames`), not guessed |
-| display | Graphics quality | `choice`: "as set in the game", low, medium, high | Only when the game's config files can be driven (shadows, AO, blur, reflections). Applied at each start; first choice leaves the game's own file alone |
+| display | Graphics quality | `choice`: game default, low, medium, high, and "custom" when the game has no graphics menu of its own | Only when the game's config files can be driven (shadows, AO, blur, reflections). "Custom" shows the separate settings (section 3, `shownWhen`). Applied at each start; the first choice brings back the values the game came with (section 4) |
 | display | Frame rate limit | `choice`: 30, 40, 45, 60, "screen maximum" | Steadier pacing, less heat. Never above the screen's rate. A cap the refresh rate cannot divide evenly (45 on a 60 Hz screen) judders: say so in the hint or leave it out. Default 60 |
 | display | FPS counter | `choice`: off, frames, frames and times | Reporters quote it; the template already ships it |
 | game | Game language | `choice` with the game's own language codes | Text and speech of the game, separate from the launcher's language. Only if the game ships several |
@@ -40,6 +40,10 @@ Leave out: anything per device that the launcher can decide itself (the renderer
 switches (keep those as files in the userdata folder or environment variables, documented in the game's notes), and
 any setting nobody can notice. Fewer, clearer options beat a long list: five pages already exist
 (`game`, `display`, `controls`, `diagnostics`, `about`).
+
+**Look at the game's own menu first.** What the game offers there stays there. When its menu has only some of the
+settings, or one switch that stands for several, find out which config keys that switch writes: change it on the device
+and compare the file before and after. The launcher leaves those keys alone, or the two overwrite each other.
 
 Ask the user to approve the list before writing it; show for each option what it changes in the game. That approval is
 enough for options of the existing kinds.
@@ -61,6 +65,9 @@ enough for options of the existing kinds.
 - `key` is `[a-z0-9_]+`. Types: `bool`, `choice` (more than three choices become a list in a dialog), `range` (`min`,
   `max`, `step`, `unit`; the default must lie on the steps), `text`. `only` limits an option to distributions;
   `defaultMinRamGiB` makes a `bool` default to on only on phones with enough RAM; `arm64Only`.
+- `shownWhen` shows an option only while other options have certain values: `"shownWhen": { "quality": "custom" }`, or
+  a list of values. A hidden option keeps its value and the game still gets it, so the game layer must look at the
+  controlling option first.
 - Give texts in every language the port lists in `app.languages` (a plain string or a map of `en`, `ru`, `de`,
   `pl`). The hint says what changes and what it costs, in a sentence; it states measured facts, not hopes.
 - `hints.options` is the note under the options (for example that the game's other settings stay in the game).
@@ -75,6 +82,12 @@ An option does nothing until the game reads it:
 - Native: the environment variable `PORT_OPTION_<KEY>` (`ext/android-port-launcher/native/port_env.h`).
 - Settings that rewrite the game's own config files (graphics preset, resolution) are applied by the game layer at each
   start; log what was written to the host log, so a report shows what ran.
+- **Going back must work.** A preset that only writes its values leaves them behind when the player returns to the
+  game's default. Before the first write, record each key's original value, or that it was absent, in userdata; at each
+  start write what is chosen and restore every other recorded key. Players who used an earlier build have presets in
+  the file already: recognise those and record the values the game ships with instead.
+- Change only the keys that are offered, and keep the file's encoding and line ends: UE3 user files may be UTF-16 with
+  a byte order mark.
 - Options set in the launcher apply from the next start; the launcher says so. Never apply one by changing files while
   the game runs. What changes at once in the running game is section 6.
 
@@ -88,6 +101,20 @@ git grep -n "option(\"\|PORT_OPTION_" -- android
 Every option key in `port.json` must appear in the grep, and every key in the grep in `port.json`. Then build,
 install with the `device-loop` skill, change each option, start, and read the host log for the effect. Do one run at
 each end of every range. A setting that has no visible or logged effect is removed, not left in.
+
+For graphics settings, a value that arrives in the config file does not prove an effect:
+
+- Change one setting at a time from the same baseline, in a scene that repeats (a loaded checkpoint standing still, a
+  scripted cutscene). Measure the baseline first and last; the difference between the two is the noise.
+- Use a scene that contains the effect: lens flares need a light in view, reflections need water or glass. No
+  difference in one scene is not yet a reason to remove a setting.
+- Compare the frame's GPU work as well as fps. Under a frame limit fps stays the same while busy share times clock
+  shows the cost.
+- Look at the whole picture, not only at the effect. An engine may tie other things to a switch, such as the colour
+  grading to depth of field.
+- Check each run's screenshot against the baseline scene before believing its number. A lost button press measures a
+  menu.
+- Test with a config the game has rewritten once, and check that the values survive its start.
 
 ## 6. The settings menu over the running game
 
