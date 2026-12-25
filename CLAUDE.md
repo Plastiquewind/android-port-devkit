@@ -12,6 +12,8 @@ shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md
   Its install copies only `plugin/`, so keep everything a skill or agent needs inside it.
 - `plugin/agents/`: subagents, each with its model pinned in the frontmatter (`model: haiku|sonnet|opus`). The
   `orchestrate` skill says which work goes to which agent and model; change the two together.
+- `plugin/skills/go-public/assets/` and `tools/github_files.py`: the issue forms, issue workflows, pull request template
+  and labels of every port. After changing them, run `write` over all ports on the machine and commit in each.
 - `docs/`: game-neutral architecture and pitfalls.
 - `ext/<name>/`: android-win32-d3d9-host, android-port-native-libs, x86-recomp-lifter, android-port-launcher,
   android-port-app, android-port-build.
@@ -42,6 +44,7 @@ shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md
 ```powershell
 claude plugin validate .                                 # the marketplace
 claude plugin validate plugin/.claude-plugin/plugin.json # the plugin, and every skill's frontmatter
+python -m unittest discover -s tests                     # the GitHub files the go-public skill writes into ports
 ```
 
 Descriptions with a colon must be quoted in the YAML frontmatter, or the skill loads without metadata. Before

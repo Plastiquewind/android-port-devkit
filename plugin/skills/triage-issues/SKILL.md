@@ -64,10 +64,13 @@ Read the whole thread, then:
 
 1. **Form fields.** Device, port version, GPU, renderer, the diagnostic report, the optional save. A missing field
    that matters (a crash with no report, a performance report with no renderer) becomes a question in the reply.
-   **GPU first:** the ports support only Adreno GPUs. Read the GPU from the diagnostic report's GPU line ("not
+   **GPU first:** every port supports Adreno GPUs; one with the PanVK renderer (a mode of the kind `panvk` in
+   `android/port.json`) supports Mali and Immortalis GPUs experimentally; other GPUs are unsupported. Read the GPU from the diagnostic report's GPU line ("not
    supported by this port" marks one the launcher recognised as another GPU); fall back to the form's GPU field
-   when there is no report, and trust the report when the two disagree. A report from a GPU that is not Adreno is
-   classified "unsupported GPU" and gets no further analysis and no ticket.
+   when there is no report, and trust the report when the two disagree. A report from an unsupported
+   GPU is classified "unsupported GPU" and gets no further analysis and no ticket. One from a Mali GPU in a port with
+   PanVK is analysed like any other, with the label `gpu-mali`: it stays open, and the reply says that support is
+   experimental and the problem may not be fixed.
 2. **Diagnostic report.** Read it with the `triage-crash` skill's habits: host log lines, crash journal, the guest
    function or host symbol, then the usual causes. For performance reports use `perf-profile`'s measurements as the
    yardstick, and check the thermal state and GPU against the README's priorities.

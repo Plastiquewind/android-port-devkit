@@ -40,8 +40,8 @@ Write the port's own README at the repository root, from what exists (read `andr
 2. **Status and priorities.** Keep exactly this heading: the issue forms link to `#status-and-priorities`. List the
    priorities in order (the renderer the port is built and tuned for, the input device it is played with, the
    cooling it needs) and say what is secondary, so a reporter sees it before filing. Ask the user for the
-   priorities; do not guess them from the code. Then the GPU rule every port follows: only Adreno GPUs are
-   supported. Add this paragraph unchanged:
+   priorities; do not guess them from the code. Then the GPU rule, which follows from the port's renderers: a port
+   without the PanVK renderer supports only Adreno GPUs. Add this paragraph unchanged:
 
    > **Only Adreno GPUs are supported.** Devices with any other GPU (ARM Mali or Immortalis, Samsung Xclipse,
    > Imagination PowerVR and others; this includes most Exynos, MediaTek and Google Tensor devices) may run the
@@ -52,6 +52,12 @@ Write the port's own README at the repository root, from what exists (read `andr
    > break again in a later release without notice.
 
    The launcher's warning is `"adrenoOnly": true` under `app` in `android/port.json`; check it is set.
+
+   A port whose distribution offers the PanVK renderer (a mode of the kind `panvk` in `android/port.json`) supports
+   Mali GPUs experimentally. Its paragraph opens with "**Adreno GPUs are supported; Mali GPUs are an experiment.**" and
+   says that Mali and Immortalis devices get PanVK as an experimental renderer next to OpenGL ES, that it may be slow,
+   show glitches or not start, that bug reports from them stay open but may not be fixed, and that every other GPU is
+   unsupported as above. The rule for pull requests stays.
 3. Requirements, configure, build, identity, releases and update checks, install and supply the game, checks,
    layout. Describe only what exists.
 4. **License and credits.** Do not copy this section from another port's README: each port's history differs, and a
@@ -85,49 +91,58 @@ rights holders, the middleware found in its images (look for the names in the ex
 `Binaries` folder rather than guessing), which of its modules are translated into `lib<library>.so`, and that none
 of the game's files are in the repository. If it still holds the TODO, write it before anything goes public.
 
-## 2. Issue forms and workflows
+## 2. Issue forms, workflows and labels
 
-The files are in this skill's `assets/github/`. Copy them into the repository's `.github/` and fill them in:
+These are the same in every port. The originals are in this skill's `assets/`, and `tools/github_files.py` writes them
+into a port, filling in what belongs to the port. Never edit the written files in a port: change the original here, or
+the port's texts, and write again.
 
-```powershell
-$skill = "<path of this skill>"
-Copy-Item "$skill/assets/github/ISSUE_TEMPLATE" .github/ISSUE_TEMPLATE -Recurse
-Copy-Item "$skill/assets/github/scripts" .github/scripts -Recurse
-Copy-Item "$skill/assets/github/workflows/*" .github/workflows/
-Copy-Item "$skill/assets/github/pull_request_template.md" .github/
-```
+1. Write `.github/port-texts.json` in the port, with the priorities as its README states them:
 
-- `OWNER/NAME` in `ISSUE_TEMPLATE/config.yml` (the search link) and in `bug_report.yml` and `feature_request.yml`
-  (the link to the README's priorities) becomes the real repository.
-- The required "Project priorities" checkbox, in both forms: add the priorities as the README states them after the
-  link, in the label (for example the supported GPU driver, the input device, the cooling), and what gets less
-  attention. Keep the sentence that only Adreno GPUs are supported.
-- The required "GPU" field of `bug_report.yml` (Adreno or Other) stays as it is: `triage-issues` and the form check
-  rely on it. The diagnostic report's GPU line is the authority when the two disagree.
-- `pull_request_template.md` asks a change aimed at another GPU for evidence from the contributor's device and a
-  statement that nothing changes on Adreno; it needs no edits.
-- The optional "Save file" field of `bug_report.yml`: replace its `TODO` with the real folder where the port keeps
-  saves (`Android/data/<package>/files/userdata` or the `PORT_GAME_STORAGE` path). Saves go in as a ZIP: GitHub
-  accepts few other file types.
-- Check the YAML parses (`python -c "import yaml,sys; [yaml.safe_load(open(p, encoding='utf-8')) for p in sys.argv[1:]]" .github/ISSUE_TEMPLATE/*.yml`):
-  a `: ` inside an unquoted description breaks a form.
+   ```json
+   {
+     "priorities": "Turnip, a physical controller, active cooling",
+     "secondary": "touch controls or passively cooled phones",
+     "saves": "Android/data/<package>/files/userdata"
+   }
+   ```
+
+   `secondary` completes "problems with ... get less attention"; `saves` is the real folder the port keeps saves in
+   (or the `PORT_GAME_STORAGE` path).
+2. Set `app.github` in `android/port.json`: the links to the README and the issue search are made from it.
+3. Write and check the files, from the port's folder:
+
+   ```powershell
+   $skill = "<path of this skill>"
+   python "$skill/tools/github_files.py" write
+   python "$skill/tools/github_files.py" check
+   ```
+
+`check` changes nothing and exits with 1 on a difference; it also looks for the GPU rule in the README. Several port
+folders can be named at once, to bring all ports in line after a change here.
+
+- The GPU rule is read from `android/port.json`: with a PanVK renderer that a distribution offers, the forms name Mali
+  GPUs as experimental and the form check labels their reports `gpu-mali`; without one, they are unsupported like
+  every other GPU. The sentences for both are in `assets/gpu-policy.json`. After adding or removing that renderer, run
+  `write` again.
+- The required "GPU" field of `bug_report.yml` is what `triage-issues` and the form check rely on. The diagnostic
+  report's GPU line is the authority when the two disagree.
 - Two issue workflows, both without a secret, and both need Actions enabled:
   - The language check (`issue-language.yml`) asks for English and closes such issues after 7 days.
   - The form check (`issue-form.yml`, script `scripts/issue_form_check.mjs`) labels each new issue `needs-triage`,
     and labels one whose body is not from a form or misses a required field `needs-form` with a comment naming the
     missing fields. A daily sweep removes `needs-form` once the body is complete and closes, as not planned, those
     still incomplete after 7 days. A bug report from a GPU other than Adreno (by the diagnostic report's GPU line,
-    else the form's GPU field) also gets `gpu-unsupported`; the check never closes it for that. Owners, members and
-    collaborators are never checked, so a test from the owner's account stays silent: test with an issue from a
-    second account.
-  - Create the labels the two checks use once, before the first issue arrives, with exactly these colours and
-    descriptions, so that every port's issue list looks the same (`--force` updates a label that already exists):
+    else the form's GPU field) also gets `gpu-unsupported` or `gpu-mali`; the check never closes it for that. Owners,
+    members and collaborators are never checked, so a test from the owner's account stays silent: test with an issue
+    from a second account.
+  - Create the labels the two checks use before the first issue arrives. Labels are repository settings, not files, so
+    no commit brings them along. The list is `assets/labels.json`; this creates what is missing and corrects colours and
+    descriptions, and touches no other label. It changes the repository on GitHub, so ask the user first:
 
     ```powershell
-    gh label create needs-triage --color ededed --description "New issue, not yet looked at" --force
-    gh label create needs-form --color ededed --description "Not from a form or missing a required field" --force
-    gh label create "needs English" --color ededed --description "Not written in English; asked to translate" --force
-    gh label create gpu-unsupported --color B60205 --description "Report from a GPU other than Adreno; only Adreno is supported" --force
+    python "$skill/tools/github_files.py" check --labels   # only compares
+    python "$skill/tools/github_files.py" labels
     ```
 
   After going public, open a test issue in another language and one in free text from a second account, then read

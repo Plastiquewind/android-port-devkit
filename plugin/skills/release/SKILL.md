@@ -76,6 +76,15 @@ one; make it now as described there (with the user's OK), and tell the user that
 test device will not take the release as an update: back its `userdata` up before switching. If the receipts are
 debug-signed while a keystore exists, `local.json` does not point at it; fix that first.
 
+In a public port, check that its issue forms, workflows and labels are those every port has (`go-public`, section 2):
+
+```powershell
+python "<path of the go-public skill>/tools/github_files.py" check --labels
+```
+
+On a difference, stop and bring the port in line first (`write`, commit; `labels` with the user's OK). The new forms
+become visible with the push, so a release that adds or removes a renderer is pushed together with them.
+
 Run the repository's checks (its README lists them) and a device run of the exact build (`device-loop`).
 `android/port.json` must have `app.github` set to `owner/repo` before this build, for the launcher to show the
 GitHub link and Releases and to check for updates. The value is built into the APK: a release built with it empty

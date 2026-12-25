@@ -1,0 +1,28 @@
+{
+  "adreno-only": {
+    "readme": "**Only Adreno GPUs are supported.**",
+    "gpu_rule_bug": "only Adreno GPUs are supported (bug reports from other GPUs are closed)",
+    "gpu_rule_feature": "only Adreno GPUs are supported (requests for other GPUs are closed)",
+    "gpu_hint": "This port supports only Adreno GPUs.",
+    "gpu_choices": ["        - Other"],
+    "panvk_choice": [],
+    "gpu_pull_request": [
+      "This port supports only Adreno GPUs (see \"Status and priorities\" in the README). The maintainer can only check that a",
+      "change does not break anything on Adreno, not that it works on another GPU. If your change is meant for another GPU,",
+      "fill this in; otherwise delete this section."
+    ]
+  },
+  "mali-experimental": {
+    "readme": "**Adreno GPUs are supported; Mali GPUs are an experiment.**",
+    "gpu_rule_bug": "Adreno GPUs are supported, Mali and Immortalis GPUs only experimentally (their problems may not be fixed) and other GPUs not at all (bug reports from them are closed)",
+    "gpu_rule_feature": "Adreno GPUs are supported, Mali and Immortalis GPUs only experimentally and other GPUs not at all (requests for them are closed)",
+    "gpu_hint": "Most phones with a MediaTek, Google Tensor or older Exynos chip have a Mali one.",
+    "gpu_choices": ["        - Mali or Immortalis (experimental)", "        - Other (not supported)"],
+    "panvk_choice": ["        - DXVK (PanVK), experimental"],
+    "gpu_pull_request": [
+      "This port supports Adreno GPUs, and Mali GPUs only experimentally (see \"Status and priorities\" in the README). The",
+      "maintainer checks that a change does not break anything on Adreno and cannot promise to check it on another GPU. If your",
+      "change is meant for another GPU, fill this in; otherwise delete this section."
+    ]
+  }
+}

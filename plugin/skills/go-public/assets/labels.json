@@ -1,0 +1,7 @@
+[
+  {"name": "needs-triage", "color": "ededed", "description": "New issue, not yet looked at"},
+  {"name": "needs-form", "color": "ededed", "description": "Not from a form or missing a required field"},
+  {"name": "needs English", "color": "ededed", "description": "Not written in English; asked to translate"},
+  {"name": "gpu-unsupported", "color": "B60205", "description": "Report from a GPU this port does not support"},
+  {"name": "gpu-mali", "color": "FBCA04", "description": "Report from a Mali or Immortalis GPU; support is experimental", "policy": "mali-experimental"}
+]
