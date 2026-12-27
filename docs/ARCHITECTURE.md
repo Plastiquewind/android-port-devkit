@@ -59,12 +59,14 @@ game uses a separate lifter path and host, described in [64-bit games](#64-bit-g
 | `:probe` | A short-lived service that loads the Vulkan driver (system or bundled Turnip) and reports its capabilities, so a driver crash cannot take the launcher down |
 | main | `GameActivity` and `lib<library>.so`: the game |
 | optional | A crash monitor activity in its own process that starts the game, stays for the session and shows the reason after a crash |
+| `:steam` | Only with `app.steam`: a small service bound by the game's process, which notices that the game has ended so that the saves can be sent |
 
 The launcher hands over through small property files under `files/launcher/` and the environment: `Launch.attach()`,
 called in the game process before native code starts, sets the `PORT_*` variables
 (`ext/android-port-launcher/native/port_env.h`): `PORT_DISTRIBUTION`, `PORT_VERSION_NAME`/`CODE`, `PORT_LANGUAGE`,
 `PORT_RENDERER`, `PORT_SKIP_INTRO`, `PORT_PART_<ID>` (a part's folder), `PORT_MOUNT_<ID>` and `PORT_MOUNT_FD_<ID>`
-(playing from a stored ZIP), `PORT_OPTION_<KEY>` (each `port.json` option), `PORT_TURNIP_DRIVER`, `PORT_UPDATE_*`.
+(playing from a stored ZIP), `PORT_OPTION_<KEY>` (each `port.json` option), `PORT_TURNIP_DRIVER`, `PORT_UPDATE_*`,
+and with `app.steam` `PORT_STEAM_NAME` and `PORT_STEAM_ID` (empty when signed out).
 Native code reads them with `getenv`, so it needs neither JNI calls nor the package name for them. A normal game exit
 returns to the launcher and ends the game process, so every start is a fresh process. A game whose settings live in
 its own ini files can write the launcher's choices into them from Java before the start.
@@ -164,7 +166,7 @@ It asks the game layer (`android/game`) for everything about the game, through `
 | `port_game.h` macros | Guest paths and executable, command line, storage, log tag and files, Java package and `PORT_JNI`, Steam app id, guest stack size, Turnip sysmem default |
 | `game.c` tables | Pseudo DLLs the host answers itself, DLL aliases (e.g. an older CRT answered by a lifted newer one), registry values and keys, text lines to replace in the game's text files |
 | Hooks | `port_game_frame` (once a frame on the game thread), `port_game_state` (gameplay, menu, paused, movie bits; drives the touch pad), `port_game_hidden_file` (files reported missing, e.g. unskippable startup movies) |
-| Steam emulation | When the game imports the Steam API: generated from the interface versions of its own `steam_api.dll`; saves through the host's `steam_storage.c` |
+| Steam emulation | When the game imports the Steam API: generated from the interface versions of its own `steam_api.dll`; saves through the host's `steam_storage.c`; the player's name and SteamID from `PORT_STEAM_NAME` and `PORT_STEAM_ID`, or made-up ones |
 | Engine readers | Optional: reading the engine's object system at run time for the game state |
 | Wraps (`build.json`) | Link-time wraps of lifted functions: fences around a lock-free command ring, input flags, frame boundaries |
 
@@ -203,6 +205,26 @@ silent FMOD stand-in (`host64_fmod.c`) answers instead.
 games through the emulated Steam Remote Storage, as files), the host log (`PORT_LOG_FILE`), the crash journal
 (`PORT_CRASH_FILE`), the text overlay, and diagnosis files (`verbose`, `env.txt`, `dxvk.conf`, `turnip-flags.txt`,
 `turnip-driver.txt`). It survives `adb install -r` and is deleted by an uninstall.
+
+### Steam in the launcher
+
+With `app.steam` in `port.json` the launcher syncs the saves with the player's Steam Cloud and can download the game with
+the player's licence; without the key the APK holds none of this code. The host does not take part: it sees only the
+folder `userdata/SteamCloud`, one flat file per Remote Storage file, the same bytes as in a PC's
+`Steam/userdata/<account>/<app id>/remote`.
+
+- **Code.** `android/steam` in `ext/android-port-launcher`, on the JavaSteam library. `android-port-build` fetches the
+  pinned jars (`tools/java_libraries.py`), shrinks them with R8 and adds them as further dex files.
+- **Sign-in.** By QR code only. The login name and token are in `files/launcher/steam.properties`, encrypted with a key
+  of the Android Keystore; the public name and SteamID beside them are what the game is told.
+- **Saves.** Newer ones are fetched at Play (at most 10 seconds) and the game's are sent after it: when the game's
+  process ends, its binding to `:steam` ends, and a job sends the files once there is a network. Nothing is sent while
+  the game runs. What was last synced is in `files/launcher/steam-sync.properties`; changes on both sides are a question
+  to the player. Replaced files are kept in `SteamCloud.backup` and `SteamCloud.conflicts` beside the folder.
+- **Download.** The launcher asks Steam for the manifest and the depot key, fetches the parts over HTTPS into
+  `<folder>.download`, checks each against Steam's checksum, and renames the folder when all are there.
+
+The keys are in the launcher's `docs/INTEGRATION.md`; the `steam-integration` skill brings it to a port.
 
 ## 64-bit games
 

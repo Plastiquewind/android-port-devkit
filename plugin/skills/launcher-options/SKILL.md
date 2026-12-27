@@ -13,7 +13,9 @@ the game, a default that was measured, and a text a player understands. Run from
 
 Game files (folder or ZIP) and distributions, the renderer choice with the Vulkan probe and its reasons, cleanup of
 unused files, texture conversion (when the game provides a backend), update checks, the launcher's own language,
-Diagnostics and About, a "Skip intro movies" switch (`distributions[].intro`). Options are for the rest.
+Diagnostics and About, a "Skip intro movies" switch (`distributions[].intro`), and with `app.steam` the Steam Cloud card
+and the download from Steam (`steam-integration`), which need no options of their own: signing in turns the sync on.
+Options are for the rest.
 
 The cleanup removes only what `cleanup.categories` lists. Look at the installed game's folder and list what the
 port never reads: in a 32-bit port the Windows programs and DLLs (every image is linked into the library), a

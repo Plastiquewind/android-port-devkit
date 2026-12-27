@@ -60,6 +60,8 @@ Write the port's own README at the repository root, from what exists (read `andr
    unsupported as above. The rule for pull requests stays.
 3. Requirements, configure, build, identity, releases and update checks, install and supply the game, checks,
    layout. Describe only what exists.
+   With `app.steam`, say in the part on supplying the game what the Steam sign-in is for, that it is optional and by QR
+   code only, where the copies of replaced saves are, and that the port is not affiliated with Valve.
 4. **License and credits.** Do not copy this section from another port's README: each port's history differs, and a
    copied one credits the wrong origin. Only the first port, the one the shared repositories were made from, was
    built directly on phys-winner's ports. Every later port runs on those shared repositories, so its credits say:
@@ -86,7 +88,8 @@ Ask the user to read it before it is committed.
 `THIRD_PARTY_NOTICES.md` at the root is what the launcher's licenses page shows, and a new port starts with the
 template's TODO there. Before going public it must be filled: the same origin as the README's credits, the
 retained-notice table of the host and lifter (from their `THIRD_PARTY_NOTICES.md` at the current pins), the shipped
-native libraries with the file names of `assets/native-licenses/` in the built APK, and a section on the game: its
+native libraries with the file names of `assets/native-licenses/` in the built APK (with `app.steam` also the Java
+libraries of `ext/android-port-launcher/android/steam/libraries.json`), and a section on the game: its
 rights holders, the middleware found in its images (look for the names in the executable and in its
 `Binaries` folder rather than guessing), which of its modules are translated into `lib<library>.so`, and that none
 of the game's files are in the repository. If it still holds the TODO, write it before anything goes public.

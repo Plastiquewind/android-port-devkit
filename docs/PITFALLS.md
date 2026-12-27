@@ -241,6 +241,34 @@ the settings the launcher writes, so it tests defaults, not what players run.
 **`JNI_OnLoad` needs the game's `PortCrypto` class.** Without it the native library fails to load; the template
 ships one with its own constants, which become part of what the game stores: fix them before the first release.
 
+## Steam
+
+**A test can overwrite the player's cloud saves.** A launcher signed in to Steam sends changed saves after every game and
+when it is opened. `am force-stop` did not stop an upload, because Android started the job again at once. Take
+the device offline, mobile data included, before the app is opened, and restore the saves before it goes online again.
+After a sync, an older save put back counts as a change made on the device and is uploaded without a question.
+
+**Swiping the game away can stop the whole app.** On one handheld a swipe out of the recent apps force-stopped the
+package, which cancels its jobs too, so the saves were sent only when the launcher was opened again. An upload takes
+several seconds and the game is paused only a moment before the stop, so sending at the pause would not have helped.
+
+**An empty cloud list proves nothing.** For a game the account does not own, Steam answered with an empty list and no
+error, the same as for an owned game without saves. Check the licence first, and never take an empty list as a deletion.
+A library that drops the result code makes a refused listing look empty as well.
+
+**A sync without differences does not prove an upload.** A file that is gone from the cloud and unchanged on the device
+counts as settled too. Confirm on Steam's remote storage page or on a PC.
+
+**Do not replace Android's "BC" security provider.** Putting a packaged Bouncy Castle in its place broke TLS ("BKS not
+found"). Keep Android's provider and take only the missing ciphers and digests from the packaged one.
+
+**The first server Steam names may be a bad one.** Without a region Steam sometimes named servers on another continent
+that dropped every connection, and three tries were too few. The launcher tries up to eight, passes over a silent one
+after 6 seconds, and keeps the region Steam reports for the next time.
+
+**New file dates can reset ini files.** After the game's files moved to another folder, a UE3 game rebuilt its ini files
+once because their dates differed, and a setting the launcher had written there was missing for that session.
+
 ## Engine notes (UE3 and similar)
 
 **First start without settings may quit by itself.** With no user settings file, one UE3 game built its ini files from

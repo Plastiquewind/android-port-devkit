@@ -91,6 +91,12 @@ GitHub link and Releases and to check for updates. The value is built into the A
 never checks, and above all a first release built that way leaves its players without the next one. If it is
 empty, set it, commit, and only then tag and build.
 
+When `android/port.json` has `app.steam`, look at that row of `ext/android-port-launcher/docs/INTEGRATION.md` at the
+current pin. While it says "not for releases yet", stop and ask the user whether this release may carry it; without a
+yes, take the key out for the release. With a yes, the device tests of `steam-integration` (section 4) must have passed
+with this launcher pin, and `git -C ext/android-port-launcher status` must be clean: a test build that refuses uploads
+must never reach players.
+
 ## 3. Tag and build with the release key
 
 ```powershell

@@ -74,6 +74,8 @@ Read the whole thread, then:
 2. **Diagnostic report.** Read it with the `triage-crash` skill's habits: host log lines, crash journal, the guest
    function or host symbol, then the usual causes. For performance reports use `perf-profile`'s measurements as the
    yardstick, and check the thermal state and GPU against the README's priorities.
+   For lost or older saves, sync and download problems in a port with `app.steam`, use section 5 of `steam-integration`.
+   Leave account names and SteamIDs out of tickets and replies.
 3. **Attached save.** Ask the user before downloading anything. Then, one issue at a time, into a new folder:
 
    ```powershell

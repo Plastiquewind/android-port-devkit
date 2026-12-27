@@ -25,6 +25,7 @@ more than the model.
 | Planning a feature: the plan, the mockup and the talk with the user (`plan-feature`) | **Opus** | A wrong design costs more than the model, above all in code every port shares; once approved, most of the building fits Sonnet |
 | Routine iteration on a port that already plays: a shim, a re-lift, a launcher option, a known crash class | Sonnet | Bounded, testable, the skill says how |
 | `perf-profile` measuring; interpreting the numbers into a change | Sonnet; Opus when the bottleneck is not obvious | Measuring is procedure, the cause is not always |
+| `steam-integration` in one port | Sonnet; Opus for a change in the launcher's `android/steam` | The port adds data and a small shim; the shared code handles every player's saves and sign-in |
 | `first-release` audit and its routine steps (input, menus, languages, launcher) | Sonnet | Each step is bounded; its crashes and memory-order faults follow the rows above |
 | `triage-issues`, `sync-issues`, `reply-to-issue`, `release`, `go-public`, `launcher-art` | Sonnet | Judgement on text, approvals stay with the user |
 
@@ -58,7 +59,8 @@ Keep in the main session:
   moving a submodule pin, merging a `try/` branch. These need the user's yes, and the user talks to the main session.
 - Planning a feature (`plan-feature`): a subagent cannot talk to the user or know what they said. Nothing is built, by
   the main session or a subagent, until the user has approved the plan and, for anything visible, the mockup.
-- Decisions about the player's data on the device (deleting files, changing configuration).
+- Decisions about the player's data on the device (deleting files, changing configuration), and any test that can upload
+  saves to the player's Steam Cloud.
 - The first bring-up's decisions themselves; subagents may gather for them.
 - Work smaller than the brief that would describe it.
 

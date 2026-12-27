@@ -59,6 +59,7 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 | `go-public` | When the first playable Android version runs: the port's README, the issue forms and workflows (from the skill's `assets/`), then making the repository public with the user's yes |
 | `launcher-options` | Which settings the launcher offers: the `port.json` options by page with measured defaults, what the launcher already provides, how the game reads each value, the settings menu over the running game that every port needs, when the launcher itself must change |
 | `launcher-art` | Theme, Play button, background, icon and the splash shown while the game loads; drawn or composed at build time so no game art is committed; the `.nomedia` rule for images on shared storage |
+| `steam-integration` | Steam Cloud saves, the download from the player's Steam library and the Steam name in the game: whether the game qualifies, `app.steam` in `port.json`, the Steam shims, tests that cannot damage the player's cloud saves |
 | `triage-issues` | Pull the GitHub issues, analyze them (form fields, diagnostic report, attached save), find duplicates in issues and backlog tickets, and make tickets in the project or the shared backlog.md with drafted replies |
 | `reply-to-issue` | Draft a reply, label or closure; publish it only after the user approves the exact text |
 | `sync-issues` | Compare issue states with the tickets made from them and bring them in line both ways, writing to GitHub only with approval |

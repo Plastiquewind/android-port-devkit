@@ -11,7 +11,10 @@ before the first adb command and follow it; for collecting a crash, its sections
 
 The device belongs to a player. Never uninstall the app, never `pm clear`, never delete or edit anything under the
 app's userdata unless the brief names the exact file and says to; back up a configuration file next to itself
-(`<file>.bak`) before a change the brief asked for. Use `adb -s <serial>` when the brief gives a serial or more than
+(`<file>.bak`) before a change the brief asked for. When
+`android/port.json` has `app.steam`, the device must be offline (Wi-Fi and mobile data) before the app is installed or
+opened, unless the brief allows uploads: a signed-in launcher sends changed saves to the player's Steam Cloud by itself.
+If it cannot be taken offline, stop and report that. Use `adb -s <serial>` when the brief gives a serial or more than
 one device is attached. Stop the game when done.
 
 Save every log you pulled under `build/crash/<YYYY-MM-DD>/` in the game repository, so the orchestrator and other

@@ -17,7 +17,7 @@ Run from the game repository's root. Take the game's names from `android/game/po
 
 Before doing anything, find out which items are already done: read `git log --oneline`, the game layer
 (`android/game/*.c`, `build.json` wraps), `android/port.json` (`app.languages`, `app.github`, `app.adrenoOnly`,
-`app.overlayMenu`, `options`, `theme`), and whether `README.md`, `.github/ISSUE_TEMPLATE/` and `keys/release.jks`
+`app.overlayMenu`, `app.steam`, `options`, `theme`), and whether `README.md`, `.github/ISSUE_TEMPLATE/` and `keys/release.jks`
 exist. Report each step below as done, partly done (say what is missing) or not started. Another port on the same
 machine that already released is the best reference for how a step looked in practice: read its history for the same
 step, but copy nothing game-specific into shared code.
@@ -79,6 +79,8 @@ Exit check: each offered language starts, with its text and with voice or the fa
 - Theme, icon, backdrop and loading splash: `launcher-art`.
 - The cleanup categories (`cleanup.categories`, described in `launcher-options`): what in the installed game
   folder the port never reads, such as Windows-only programs, redistributable installers or an online-only game.
+- Steam (`app.steam`: cloud saves, download, the player's name) is optional and never holds up a first release. When the
+  user wants it, `steam-integration` says whether the game qualifies and how it is tested.
 
 Exit check: every option has a visible effect in the game, the menu opens over the running game and passes the test
 list in `launcher-options`, and the launcher no longer shows the template's look.

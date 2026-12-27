@@ -68,7 +68,8 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
 
 - `port_game.h`: `PORT_GAME_NAME`, `PORT_LOG_TAG`, `PORT_LOG_FILE`, `PORT_CRASH_FILE`; the guest layout as the game
   expects it on Windows (`PORT_GAME_ROOT` like `C:\\Games\\SomeGame`, `PORT_GAME_BIN` the executable's folder below
-  it, `PORT_GAME_EXE`, `PORT_GAME_ARGS`); `PORT_GAME_STORAGE`; `PORT_STEAM_APP_ID` (0 without Steam);
+  it, `PORT_GAME_EXE`, `PORT_GAME_ARGS`); `PORT_GAME_STORAGE`; `PORT_STEAM_APP_ID` (0 without Steam;
+  the launcher's own Steam features, `app.steam` in port.json, come later with `steam-integration`);
   `PORT_HOST_STACK_SIZE` (guest thread stacks: large, since unoptimised giant bodies have big frames);
   `PORT_TURNIP_SYSMEM` (keep 1 until the game is proven on Turnip's GMEM path).
 - `android/game/build.json`: `library`, `apk`, `edition` (a short tag; the lifter's call-protocol summary and x87 plan

@@ -110,4 +110,9 @@ Remove diagnosis files you created in userdata (after saying so), stop the game 
 Loading a save is not read-only either: many games autosave as soon as a checkpoint loads. Before a test that loads
 one, copy the saves to the PC with their checksums, restore them afterwards and compare. Saves may lie outside the
 game's documents folder, for example in the folder of a store's cloud saves, so look for them first.
+**A launcher signed in to Steam uploads those saves by itself**, after the game and whenever it is opened, and
+`am force-stop` does not stop an upload. When `android/port.json` has `app.steam`, take the device offline (Wi-Fi and
+mobile data) before the app is installed or opened, and online again only after the saves are restored. If the launcher
+synced in between, do not restore older saves: they would be uploaded over the cloud's (`steam-integration`, section 4).
+Wireless adb needs the network: use a cable or ask the user. Put the network settings back as they were.
 When a test needs a changed game configuration, back the file up next to it first (`<file>.bak`) and say where.
