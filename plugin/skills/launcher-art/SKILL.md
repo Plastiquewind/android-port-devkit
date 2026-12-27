@@ -65,7 +65,7 @@ In `android/port.json`, `theme` (the full list is in `ext/android-port-launcher/
 - Detail and contrast fade under the shade: aim for a calm, darker picture; raise `backgroundShade`'s alpha instead of
   fighting a bright image.
 
-## 3. Icon
+## 3. Icons
 
 `ext/android-port-launcher/docs/ICONS.md` is the contract (adaptive vector icon with a monochrome twin, 66 dp safe
 zone, notification silhouette, one per distribution) and `icons.py` checks it:
@@ -86,6 +86,26 @@ corners of that; only the 66 dp circle in the middle is safe everywhere. Two way
 
 The icon is either drawn by hand as vectors (your own abstraction of the game's theme), or built at build time from the
 installed game's executable icon. The check treats a raster launcher icon as a warning.
+
+**The notification icon is a picture of its own.** The launcher shows `res/drawable/ic_notify.xml` in the status bar and
+the notification shade while it unpacks, imports, downloads or syncs. The template ships a plain play triangle there, and
+nothing complains when it stays: `icons.py` does not look at the file. It is easily forgotten when the app icon comes
+from the game's executable, since nothing is drawn then. Draw it together with the app icon; a hit here means that the
+port still has the template's:
+
+```powershell
+git grep -n -F "M8,5 L19,12 L8,19 Z" -- android/app/res/drawable/ic_notify.xml
+```
+
+- Android uses only the transparency and paints the shape in one colour. A picture or an opaque background becomes a
+  solid square, so this is always a drawn vector: white on nothing, 24×24 dp, the shape about 20 dp across.
+- Take the motif of the app icon, reduced to one shape that is recognised at a glance: an emblem, a letter, an
+  outline of the figure. The monochrome layer's shape, cropped to fill 24 dp, is often enough. Inner details are gaps
+  (`fillType="evenOdd"`), not colours.
+- In the status bar it is a few millimetres wide: no gaps or lines thinner than about 1.5 dp. When the monochrome shape
+  is finer than that, draw a simpler one.
+- One file serves the whole app, also with several distributions, so it shows what they have in common.
+- Keep the name `ic_notify`: the launcher finds it by name, and without it shows Android's download arrow.
 
 ## 4. Loading screen (splash)
 
@@ -171,7 +191,15 @@ Things met on a first run:
    blurred side draw the eye? Is something important in an icon outside the circle? Fix the picture's composition, not
    one crop. Then check the contrast of the cards over the background, and file sizes.
 2. Build, install with the `device-loop` skill, and look at the launcher on the device in both orientations, the Play
-   button's states, and the splash from Play to the first frame. Capture what you see:
+   button's states, and the splash from Play to the first frame. Look at the notification icon too, in the status bar
+   and in the open shade, on a light and a dark background: during an import or a download, or with a test
+   notification, which stays until it is swiped away:
+
+   ```powershell
+   adb shell "cmd notification post -i @<package>:drawable/ic_notify icon-test 'Icon test'"
+   ```
+
+   Capture what you see:
 
    ```powershell
    adb exec-out screencap -p > analysis/launcher-portrait.png
