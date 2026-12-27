@@ -130,9 +130,8 @@ example, is in `ext/android-port-launcher/docs/INTEGRATION.md`, "The overlay men
 menu.
 
 **What it needs.** Shared repositories that have it: `OverlayMenu.java` in `ext/android-port-app`, `app.overlayMenu`
-in the launcher's guide, and `nativeHold` in the host. Move the pins first when one is missing. The 64-bit host has no
-`nativeHold` yet: for a 64-bit game that is a shared host change to make first. Tell the user, and do not turn the menu
-on over a game that keeps running behind it.
+in the launcher's guide, and `nativeHold` in the host. Move the pins first when one is missing: the 64-bit
+host has `nativeHold` only since December 2026. Do not turn the menu on over a game that keeps running behind it.
 
 **Which settings go in.** Only those that take effect at once; the menu has no "after the next start".
 

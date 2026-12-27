@@ -74,8 +74,8 @@ Exit check: each offered language starts, with its text and with voice or the fa
 
 - Options: `launcher-options` (the baseline set for Direct3D 9 ports, defaults measured on the device).
 - **The settings menu over the running game** (`app.overlayMenu`): required, not an extra. `launcher-options`,
-  section 6, says what it needs, which settings go in and how it is tested. When the shared code cannot hold the game
-  yet, as with the 64-bit host, that is open work before the release: tell the user early.
+  section 6, says what it needs, which settings go in and how it is tested. When the port's pins are
+  too old to hold the game behind the menu, moving them is open work before the release: tell the user early.
 - Theme, icon, backdrop and loading splash: `launcher-art`.
 - The cleanup categories (`cleanup.categories`, described in `launcher-options`): what in the installed game
   folder the port never reads, such as Windows-only programs, redistributable installers or an online-only game.

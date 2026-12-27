@@ -285,7 +285,8 @@ its size and CRC-32, moves it to its private base in memory (`void_pe64_rebase`,
 maps it, binds its imports, runs DLL entry points and enters the executable. `host64_files.c` plays the game from a
 stored ZIP like `files.c` (`PORT_MOUNT_GAME`, `zipmount.c`): stored files are read in place, the folder holds the
 unpacked and written ones, and a file only the archive has is copied into the folder before it is written. The JNI contract is a subset of the 32-bit one: `nativeConfigure`, `nativeStart`,
-`nativeSurface`, `nativePause`, `nativeStatus`, `nativeFrameTimes`, `nativeKey`, `nativeGamepad`, `nativeGpuStrings`.
+`nativeSurface`, `nativePause`, `nativeStatus`, `nativeFrameTimes`, `nativeKey`, `nativeGamepad`, `nativeGpuStrings`,
+`nativeHold`, `nativeFpsLimit`.
 
 **Build.** Build the native libraries first, as `build_android64.py`'s docstring lists. Then:
 
