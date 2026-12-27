@@ -44,7 +44,7 @@ shared repositories under `ext/` as git submodules, each with its own `CLAUDE.md
 ```powershell
 claude plugin validate .                                 # the marketplace
 claude plugin validate plugin/.claude-plugin/plugin.json # the plugin, and every skill's frontmatter
-python -m unittest discover -s tests                     # the GitHub files the go-public skill writes into ports
+python -m unittest discover -s tests                     # the go-public skill's GitHub files, launcher-art's crop previews
 ```
 
 Descriptions with a colon must be quoted in the YAML frontmatter, or the skill loads without metadata. Before

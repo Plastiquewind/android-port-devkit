@@ -76,7 +76,7 @@ Exit check: each offered language starts, with its text and with voice or the fa
 - **The settings menu over the running game** (`app.overlayMenu`): required, not an extra. `launcher-options`,
   section 6, says what it needs, which settings go in and how it is tested. When the port's pins are
   too old to hold the game behind the menu, moving them is open work before the release: tell the user early.
-- Theme, icon, backdrop and loading splash: `launcher-art`.
+- Theme, icon, backdrop and loading splash: `launcher-art`, with its crop sheets looked at for every screen shape.
 - The cleanup categories (`cleanup.categories`, described in `launcher-options`): what in the installed game
   folder the port never reads, such as Windows-only programs, redistributable installers or an online-only game.
 - Steam (`app.steam`: cloud saves, download, the player's name) is optional and never holds up a first release. When the

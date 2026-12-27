@@ -1,6 +1,6 @@
 ---
 name: launcher-art
-description: "Style a port's launcher and loading screen: theme colours and the Play button, the launcher's background image, the app icon and notification icon, and the splash screen shown while the game loads; where the images come from (drawn for the port, or composed at build time from the player's installed game so the repository holds none of the game's art), how they are built into the APK, how to check them on a device, and the .nomedia rule that keeps images out of the phone's gallery. Use when the user wants to style or re-style a launcher, make or change a background, splash or icon, or reports that images show up in the gallery."
+description: "Style a port's launcher and loading screen: theme colours and the Play button, the launcher's background image, the app icon and notification icon, and the splash screen shown while the game loads; where the images come from (drawn for the port, or composed at build time from the player's installed game so the repository holds none of the game's art), how they are built into the APK, how to check them on a device, and how to keep them from being cropped badly on wide phones, tablets, foldables and round icon masks, and the .nomedia rule that keeps images out of the phone's gallery. Use when the user wants to style or re-style a launcher, make or change a background, splash or icon, or reports that a picture is cut off on some screen or that images show up in the gallery."
 ---
 
 # Launcher art and loading screen
@@ -18,6 +18,12 @@ I cannot generate pictures with the tools I have. I can draw vector art and proc
 crop images with Pillow from files that are on the machine, and write precise prompts and size specifications for an
 image generator the user runs. Pictures made by such a generator are used only after the user says where they come
 from and that the licence allows publishing them; they must not show the game's characters or logos.
+
+**Every picture is cropped on some screen.** The launcher's background and the splash fill the window: scaled up, centred,
+the overflow cut. Icons are cut by the home screen's mask. So plan what may be cut before drawing: a wide canvas whose
+sides are only surroundings, and everything that matters (a title, a face, a whole figure, a logo) in the part every
+screen shows. Then look at the crops (section 6); a picture that is right on the test device says nothing about the
+other shapes.
 
 ## 1. Theme
 
@@ -39,10 +45,23 @@ In `android/port.json`, `theme` (the full list is in `ext/android-port-launcher/
 `theme.backgroundImage` names a drawable of the app; it is drawn over the gradient, cropped to fill the window, under
 `theme.backgroundShade` (a translucent colour, default `#99000000`) which keeps the cards readable.
 
-- JPEG in `res/drawable-nodpi/launcher_backdrop.jpg`, 1920 px on the long side is enough, quality 80-85, under about
-  600 KB (every KB is APK size and download size).
-- The window is portrait on phones and landscape on tablets and when rotated, and it is cropped, so keep the subject
-  in the middle 60% and let the edges be plain sky, gradient or texture. No text in the image.
+- JPEG, quality 80-85, under about 600 KB (every KB is APK size and download size). No text in the image, and no title
+  or logo: the launcher's own title and cards lie over it, and an upright phone cuts it.
+- The window is upright on most phones and sideways on handhelds, tablets and when turned. One wide picture cannot serve
+  both when it has a subject: an upright 20:9 phone shows only the middle 17% of the width of a 24:9 picture. A
+  picture without a subject (sky, texture, snow) needs only the first of these two files:
+
+  | File in `res/` | Canvas | What every screen of that kind shows |
+  | --- | --- | --- |
+  | `drawable-nodpi/launcher_backdrop.jpg` | 24:9, 2880×1080 | the middle 45% of the width, the full height |
+  | `drawable-port-nodpi/launcher_backdrop.jpg` (upright) | 5:6, 1600×1920 | the middle 50% of the width, the full height |
+
+  Android picks the file by the screen's orientation; `backgroundImage` names both.
+- The launcher loads the picture when it opens and keeps it when the device is turned, so each file is also seen on the
+  other kind of screen until the launcher opens again. Keep the subject's face or centre near the middle of the height
+  too, or at least see that such a crop is not ugly (`--upright` with the files swapped shows it).
+- When the splash and the background show the same scene, compose them on the same canvas: they are then cropped alike,
+  and Play does not make the picture jump.
 - Detail and contrast fade under the shade: aim for a calm, darker picture; raise `backgroundShade`'s alpha instead of
   fighting a bright image.
 
@@ -54,6 +73,16 @@ zone, notification silhouette, one per distribution) and `icons.py` checks it:
 ```powershell
 python ext/android-port-launcher/tools/icons.py check android/app/res
 ```
+
+It measures vectors only. A raster foreground (a picture from the game's executable) gets no geometry check, so look at
+it under the masks (section 6). Of the 108 dp canvas a home screen shows 72 dp at most, and a round mask cuts the
+corners of that; only the 66 dp circle in the middle is safe everywhere. Two ways to place a picture:
+
+- **It fills the canvas:** compose a square picture for all 108 dp (432 px), the subject inside the 66 dp circle, its
+  surroundings (sky, colour, gradient) continued to the edges. No mask shows a frame. Prefer this.
+- **The executable's icon inset by 16.667%** fills the 72 dp square: good when its corners hold nothing that matters,
+  since round masks cut them. When they do (a letter, a full emblem), inset it by 28.5%, so that the whole square lies in
+  the circle, on a background of the picture's own edge colour.
 
 The icon is either drawn by hand as vectors (your own abstraction of the game's theme), or built at build time from the
 installed game's executable icon. The check treats a raster launcher icon as a warning.
@@ -70,8 +99,23 @@ first frame. The template's `GameActivity` only shows a "Loading…" label. To a
   `launch.firstFrame(root)`;
 - hide the status label while the splash is up; the label stays for errors and exit codes.
 
-The image: 16:9, 1920×1080 JPEG in `res/drawable-nodpi/game_splash.jpg`. `CENTER_CROP` cuts the edges on every other
-aspect ratio (20:9 phones, 4:3 tablets), so keep everything that matters inside the middle 80% by 70%.
+The image: a **24:9** JPEG, 2880×1080, in `res/drawable-nodpi/game_splash.jpg`. The game runs sideways, and 24:9 is wider
+than those screens, so `CENTER_CROP` only ever cuts the sides. A 16:9 picture loses a fifth of its height on a 20:9
+phone, and that is where heads and titles are. What each screen shows of the width of a 24:9 picture (the height is
+always whole):
+
+| 21:9 | 20:9 | 16:9 | 16:10 | 4:3 | unfolded foldable, 6:5 |
+| --- | --- | --- | --- | --- | --- |
+| 88% | 83% | 67% | 60% | 50% | 45% |
+
+- Title, logo and faces go in the middle 45% of the width; that is 1296 of 2880 px. When a wide scene cannot fit there,
+  decide which part may go (an arm, a second figure), never half a word or half a face.
+- Leave about 5% free at the top and the bottom.
+- The rest of the width is surroundings that look finished on a 21:9 phone and are missed by nobody on a tablet. The
+  game's own art is mostly 4:3 or 16:9: put it in the middle at full height and continue it to the sides with its
+  mirrored edges or its edge colours, blurred, with a soft seam. Look for doubles in what is mirrored (a second hand,
+  letters).
+- Do not move the crop instead (a scale type that starts at the top): that saves one screen shape and cuts another.
 
 ## 5. Where the images come from, and how the build gets them
 
@@ -108,8 +152,24 @@ Things met on a first run:
 
 ## 6. Check
 
-1. Render the images to PNG and open them at phone and tablet crops (portrait 9:20, landscape 20:9, 16:9, 4:3) before
-   building. Check the safe areas, contrast of the cards over the background, and file sizes.
+1. Draw the crops of every picture and open the sheets before building (needs Pillow). `$art` is the folder the pictures
+   are in; those composed at build time are in `build/art-cache/res` after a build. Write the sheets under `build/`, not
+   into a folder git keeps: they may show the game's art.
+
+   ```powershell
+   $skill = "<path of this skill>"
+   $art = "build/art-cache/res"
+   python "$skill/tools/crop_preview.py" splash "$art/drawable-nodpi/game_splash.jpg" --out build/art-check/splash.png
+   python "$skill/tools/crop_preview.py" backdrop "$art/drawable-nodpi/launcher_backdrop.jpg" --upright "$art/drawable-port-nodpi/launcher_backdrop.jpg" --shade "#99000000" --out build/art-check/backdrop.png
+   python "$skill/tools/crop_preview.py" icon "$art/drawable-nodpi/ic_game.png" --out build/art-check/icon.png
+   ```
+
+   Leave out `--upright` when there is one background file; `--shade` is the theme's `backgroundShade`. For an icon with an
+   inset add `--inset 16.667` and `--background` (a colour or a picture). A vector icon needs a flat PNG first.
+
+   In every crop: is a word, a face or a logo cut? Is a figure cut where it looks like a mistake? Does a mirrored or
+   blurred side draw the eye? Is something important in an icon outside the circle? Fix the picture's composition, not
+   one crop. Then check the contrast of the cards over the background, and file sizes.
 2. Build, install with the `device-loop` skill, and look at the launcher on the device in both orientations, the Play
    button's states, and the splash from Play to the first frame. Capture what you see:
 
@@ -117,7 +177,7 @@ Things met on a first run:
    adb exec-out screencap -p > analysis/launcher-portrait.png
    ```
 
-3. Show the user the screenshots and ask for approval; art is a matter of taste.
+3. Show the user the screenshots and the sheets, since one device shows one shape, and ask for approval; art is a matter of taste.
 4. `python ext/android-port-launcher/tools/launcher.py check --spec android/port.json` after any theme change.
 
 ## 7. Keep images out of the gallery (`.nomedia`)
