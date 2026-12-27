@@ -136,6 +136,7 @@ First public build of the native Android ARM64 port of **<Game>** (<store> PC bu
 
 - Android 11 or newer, arm64-v8a. Tested on <device> (<SoC>, <GPU>).
 - Bundles DXVK <version> and Mesa Turnip <version>, both built from source.
+- <Only with the PanVK renderer:> Also ships Mesa PanVK <version> by <author>, a finished driver not built here, for Mali GPUs, experimental.
 - The launcher checks this repository's releases for updates.
 
 See the [readme](https://github.com/<owner>/<repo>#readme) for status, build instructions and licenses.

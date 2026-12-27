@@ -58,6 +58,42 @@ capture), not in play.
 **Temporal upscaling and frame generation need motion vectors**, which Direct3D 9 era renderers do not produce; FSR 1
 (in `postfx.c`) is spatial, and its quality was judged poor.
 
+## PanVK on Mali GPUs
+
+Seen on one phone, a Mali-G78 with the pinned driver; other Mali generations may differ. How to add and measure it:
+`launcher-options`, section 7, and `perf-profile`, section 6.
+
+**Every barrier ends a GPU job.** 400 small texture copies took 13 ms with a barrier each and 0.75 ms with one for all.
+Group uploads, and keep clears, copies and draws in one render pass where the order allows it.
+
+**No memory is both coherent and cached.** DXVK put textures the CPU reads again into uncached memory, and movies ran at 25
+to 29 fps. Kept in ordinary memory until their upload, the same movie ran at almost 60.
+
+**Mali GPUs may have no DXT.** Those textures are stored as ETC2. Converting them while the render thread waited caused
+most of the long frames where a game streams textures; background threads, and a compute shader for large ones, removed
+most of them. The shader ran seven times as fast with its work groups counted in z instead of x or y.
+
+**A draw without effect can be very slow.** Draws that wrote no colour and had no depth or stencil buffer took 260 to
+560 ms each, and one scene ran at about 1 fps. They are left out now, unless a query counts them. The reason is unknown.
+
+**Quickly linked pipelines draw wrongly.** With `VK_EXT_graphics_pipeline_library` alone a title screen was a flat colour.
+In play they serve only until the optimized pipeline is ready, and no wrong frame was caught, so the extension stays on.
+Turning it off (`dxvk.enableGraphicsPipelineLibrary = False`) costs stutter.
+
+**One frame ahead of the GPU.** A 64-bit game that waited on an event query every frame never made the GPU look busy, and
+Android kept its clock low: 28 fps. With the host's event-query helper (`HOST64_EVENT_LAG`) it ran at 45 on a cool phone,
+less on a hot one. On Turnip the same helper was reported to leave that game polling for ever; the cause was not found, so
+the port turns it on for PanVK only. In a 32-bit game the same
+idea gained nothing: the render thread then waited for occlusion results instead.
+
+**Targeted wakes are for PanVK only.** Waking only the waits on a signalled object saved a fifth of the busiest thread's
+time in one game. On Turnip an earlier version lost occlusion results after thousands of frames, seen in open areas, so a
+short or indoor test does not clear it.
+
+**The phone's limits come first.** The governor raised the GPU clock only at a very high load (about 95% in one
+game), the GPU's limit fell after about three minutes, and the CPU's followed the skin temperature. That phone had no
+performance hints through which an app could ask for more.
+
 ## Threads, locks and memory order
 
 **The SetEvent wake storm.** All waits once slept on one global condition variable, so every `SetEvent` (about 20,000

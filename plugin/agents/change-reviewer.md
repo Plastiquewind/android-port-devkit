@@ -22,7 +22,8 @@ Check, in this order:
    in a port without `app.steam`.
 6. A change aimed at a GPU other than Adreno (supported experimentally at most): the new path must run only on the GPU
    it is meant for (gated on the launcher's GPU check or the host's), and nothing on the Adreno, Turnip or other
-   Adreno renderer paths may change. Flag one that is not gated or that touches those paths as `bug`.
+   Adreno renderer paths may change. Flag one that is not gated or that touches those paths as `bug`. PanVK work in
+   DXVK sits behind a switch in `dxvk/panvk_tuning.h`; in the host it depends on `VOID_DXVK_PANVK`.
 
 One line per finding: `path:line: severity: problem. fix.` with severity `bug`, `risk` or `nit`. Skip style unless it
 changes meaning. End with the test or check you ran and its result, or "no findings".

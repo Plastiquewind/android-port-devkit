@@ -1,6 +1,6 @@
 ---
 name: launcher-options
-description: "Decide and implement which settings a port's launcher offers: the options in android/port.json (page, type, default, texts, which distributions), what the launcher already provides and must not be duplicated, a baseline set for Direct3D 9 ports (render resolution, graphics preset, frame rate limit, FPS counter, language, touch sensitivity, crash monitor), how the game reads each value, how defaults are measured, and the settings menu over the running game (app.overlayMenu) that every port needs for its first release: which settings go in, how they take effect at once, how it is tested. Use when the user asks which settings the launcher should have, wants to add, change or remove a setting, wants the overlay menu in a port, asks why a setting does nothing, or when a port reaches its first playable build. Changes to the launcher's own code are a shared change, covered at the end."
+description: "Decide and implement which settings a port's launcher offers: the options in android/port.json (page, type, default, texts, which distributions), what the launcher already provides and must not be duplicated, a baseline set for Direct3D 9 ports (render resolution, graphics preset, frame rate limit, FPS counter, language, touch sensitivity, crash monitor), how the game reads each value, how defaults are measured, and the settings menu over the running game (app.overlayMenu) that every port needs for its first release: which settings go in, how they take effect at once, how it is tested. Use when the user asks which settings the launcher should have, wants to add, change or remove a setting, wants the overlay menu in a port, asks why a setting does nothing, or when a port reaches its first playable build; also to add the experimental PanVK renderer for Mali GPUs. Changes to the launcher's own code are a shared change, covered at the end."
 ---
 
 # Launcher options
@@ -176,7 +176,54 @@ steps can trigger an autosave.
 
 Put back every setting the test changed.
 
-## 7. When the launcher itself has to change
+## 7. The PanVK renderer for Mali GPUs
+
+DXVK on Mesa's PanVK is an optional renderer for Arm Mali and Immortalis GPUs. It is an experiment: Adreno stays the
+supported GPU, and nothing here may change what an Adreno device runs. Add it only when the user wants it, because every
+player's APK grows by about 6 MB and Mali reports then stay open (`go-public`). "A PanVK driver on Mali GPUs" in
+`ext/android-port-launcher/docs/INTEGRATION.md` describes the launcher's side.
+
+1. **Pins.** Launcher, build tools, native libraries and host must all know it: the kind `panvk` in the launcher's
+   guide, `panvk_driver` in `build_apk.py`, `tools/fetch_panvk.py`, and `dxvk-panvk` in the host's `android_main.c` (64-bit: `host64_android.c`).
+   These pins bring other changes too, some of which Adreno devices run, such as how Turnip goes on after a GPU hang. Read
+   them (`git diff --submodule=log -- ext`), and check the port on Adreno for them as for any pin move.
+2. **The driver.** `python ext/android-port-native-libs/tools/fetch_panvk.py` downloads the pinned one. It is a finished
+   library, because part of its author's patches is not public. `build_apk.py` stops when it is missing.
+3. **`android/port.json`.** Add the mode to `renderers.modes` and its id to the distribution's `renderers`. The id must
+   be `dxvk-panvk`, the name the host knows:
+
+   ```json
+   {
+     "id": "dxvk-panvk", "kind": "panvk", "title": "DXVK (PanVK) · experimental", "vulkan": "1.3", "minSdk": 30,
+     "driver": "libport_panvk.so",
+     "libraries": ["libport_panvk.so", "libdxvk_d3d9.so", "libc++_shared.so", "libadrenotools.so", "libhook_impl.so",
+                   "libmain_hook.so", "libfile_redirect_hook.so", "libgsl_alloc_hook.so"],
+     "description": { "en": "DXVK on the Mesa PanVK driver shipped with the port, for Mali GPUs. May run faster than OpenGL ES, or not start at all." }
+   }
+   ```
+
+   Describe it in every language of the port. `app.adrenoOnly` stays `true`: the launcher then leaves out its warning on
+   Mali GPUs only. The mode cannot be the default; players on Mali start with OpenGL ES and choose it.
+4. **The game's own code.** `git grep -n "dxvk-turnip" -- android` finds every place that lists renderer names (activity,
+   settings, loading text). A list without `dxvk-panvk` silently falls back to another renderer.
+5. **Switches a game may need**, each only after a comparison on a Mali device:
+   - `PORT_TARGETED_WAKES_PANVK 1` in `port_game.h` (32-bit host): for a game that signals an event after nearly every
+     render command. Never turn targeted wakes on for Turnip; occlusion results were lost there.
+   - `HOST64_EVENT_LAG` (64-bit host) is on by default for every driver. Only a game that already turns it off, because of
+     a freeze on Turnip, needs a line: `port_game_boot` then turns it on when `VOID_DXVK_PANVK` is `1`, with
+     `setenv(..., 0)` so that `env.txt` still decides (`docs/PITFALLS.md`, "One frame ahead of the GPU"). Leave the value
+     for the other drivers as the port has it.
+   - `VOID_SHADOW_VOLUME_BOXES=1`: only for a game that draws its shadow volumes as `dxvk/shadow_volume_box.h` expects.
+     Set it for `dxvk-panvk` alone, in the activity with `Os.setenv` before the native start.
+6. **Texts.** The PanVK paragraph of the README, the notices and the issue forms: `go-public`.
+
+Test on a Mali device, with the saves copied to the PC first (`device-loop`; with `app.steam` also `steam-integration`,
+section 4): the launcher offers it and its driver check passes, DXVK's log says `PanVK: in use:` with the switches
+(`perf-profile`, section 6, says where), a playthrough of the first section, a scene with much streaming, and a comparison with OpenGL ES in the same
+scene. Then run the port on an Adreno device once more: the launcher must not list PanVK there, and speed and picture
+must be as before. Without a Mali device, say so to the user; the renderer is then untested, not finished.
+
+## 8. When the launcher itself has to change
 
 A new page, a new kind of control or another change to how the launcher looks or behaves is planned first:
 `plan-feature`, with a mockup, before any code.

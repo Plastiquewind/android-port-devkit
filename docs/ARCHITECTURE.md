@@ -44,7 +44,8 @@ game uses a separate lifter path and host, described in [64-bit games](#64-bit-g
    `android/game/build.json`, applies the whole-program passes (masked call protocol, x87 stack in locals; their
    summaries are made on first use under `build/call-protocol-v2/`), compiles generated code, game layer and host for
    ARMv8.2-A with the NDK, and links `build/android/lib<library>.so` with `--wrap` for the game layer's wraps. The
-   native libraries are built from pinned sources by the tools of `ext/android-port-native-libs`.
+   native libraries are built from pinned sources by the tools of `ext/android-port-native-libs`; only the optional
+   PanVK driver is a pinned download (`tools/fetch_panvk.py`).
 4. **APK**: `build_apk.py` renders the launcher's Java into the game's package, expands the manifest markers, writes
    `port.json` and `build.json` into the assets, compiles the game's and the shared Java, adds generated resources
    (the game's optional `tools/game_build.py`, e.g. an icon taken from the installed game), strips the library for
@@ -182,6 +183,12 @@ The renderer is chosen in the launcher (`PORT_RENDERER`):
   Android WSI on the `ANativeWindow`. Turnip (`libport_turnip.so`, Mesa) is loaded through libadrenotools instead of
   the system driver; `TU_DEBUG=sysmem` is set when `PORT_TURNIP_SYSMEM` is 1.
 - **DXVK on the system Vulkan driver**.
+- **DXVK on PanVK** (`dxvk-panvk`, optional, an experiment for Arm Mali GPUs): the same DXVK and bridge on Mesa's PanVK
+  driver, loaded through libadrenotools like Turnip. The host sets `VOID_DXVK_PANVK=1`; the bridge then opens
+  `libport_panvk.so`, or the player's own driver (`PORT_TURNIP_DRIVER`), and accepts only PanVK on an Arm GPU. A port
+  opts in with a mode of the kind `panvk` in `port.json`; the launcher lists it on Mali GPUs only and never chooses it by
+  itself. What DXVK does differently there (render passes, copies and clears, DXT textures stored as ETC2, memory) is
+  behind the switches of `dxvk/panvk_tuning.h`, all off on every other driver.
 - **OpenGL ES** (`d3d9_gl.c`, MojoShader for shader translation): a fallback.
 
 Shaders compiled at run time by the game (`D3DXCompileShader`) go through vkd3d-shader. The bridge lists 16:9 modes up
@@ -316,6 +323,8 @@ where its diagnosis switches go:
 - `HOST64_EVENT_LAG=0` turns off the frame of lag event queries get. By default an event query that is still pending
   answers done once the event issued before it is done, so the game thread can prepare a frame while the GPU draws the
   previous one.
+- `HOST64_PRESENT_UNLOCKED=1` or `0` decides for any driver whether `Present` runs without the host lock. By default it
+  does so on PanVK only.
 
 **Checking the lift.** `difftest64.py <image> <catalog>` assembles each distinct encoding of the image's
 instructions, runs it on the real x86-64 CPU and through the lifted C, and compares registers and flags.

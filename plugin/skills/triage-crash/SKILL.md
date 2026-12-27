@@ -107,6 +107,10 @@ A symbol `sub_XXXXXXXX` means the fault is in lifted code (go back to step 2 wit
 5. **Driver or renderer**: a hang or crash inside DXVK or Turnip. Try the other renderer from the launcher, and for
    Turnip `turnip-flags.txt` (`sysmem`, `gmem`, `flushall`) to bisect. A render thread waiting forever in DXVK for a
    submission is the known failure of Turnip's GMEM path on some drivers.
+   On a Mali GPU with PanVK, compare with OpenGL ES, then turn single switches off (`perf-profile`, section 6). Frames in
+   `libport_panvk.so` cannot be symbolized: it is a finished download. Things that are black, missing or wrong only for
+   the moment they first appear may come from quickly linked pipelines: try `dxvk.enableGraphicsPipelineLibrary = False` in
+   `userdata/dxvk.conf`. The player may use a driver of their own; the log names it.
 6. **Memory pressure**: SIGKILL without a journal entry, `lowmemorykiller` in logcat.
 
 ## 5. Report

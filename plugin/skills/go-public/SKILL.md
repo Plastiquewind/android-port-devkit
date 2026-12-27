@@ -92,7 +92,12 @@ native libraries with the file names of `assets/native-licenses/` in the built A
 libraries of `ext/android-port-launcher/android/steam/libraries.json`), and a section on the game: its
 rights holders, the middleware found in its images (look for the names in the executable and in its
 `Binaries` folder rather than guessing), which of its modules are translated into `lib<library>.so`, and that none
-of the game's files are in the repository. If it still holds the TODO, write it before anything goes public.
+of the game's files are in the repository. A port with the PanVK renderer also names that driver, its
+author, version and license, that it is packaged unchanged, and that part of its patches is not public: take it from the
+PanVK section of the native libraries' `THIRD_PARTY_NOTICES.md`. Its README must then not say that every native library is
+built from source.
+
+If `THIRD_PARTY_NOTICES.md` still holds the TODO, write it before anything goes public.
 
 ## 2. Issue forms, workflows and labels
 

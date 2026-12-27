@@ -81,6 +81,7 @@ Exit check: each offered language starts, with its text and with voice or the fa
   folder the port never reads, such as Windows-only programs, redistributable installers or an online-only game.
 - Steam (`app.steam`: cloud saves, download, the player's name) is optional and never holds up a first release. When the
   user wants it, `steam-integration` says whether the game qualifies and how it is tested.
+- The PanVK renderer for Mali GPUs is optional and experimental too: `launcher-options`, section 7.
 
 Exit check: every option has a visible effect in the game, the menu opens over the running game and passes the test
 list in `launcher-options`, and the launcher no longer shows the template's look.

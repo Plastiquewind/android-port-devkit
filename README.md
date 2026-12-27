@@ -18,7 +18,7 @@ packaged with a launcher into an APK; no x86 emulator runs on the phone.
 | Folder | Repository | Role |
 | --- | --- | --- |
 | `ext/android-win32-d3d9-host` | [android-win32-d3d9-host](https://github.com/Plastiquewind/android-win32-d3d9-host) | The Win32 / Direct3D 9 host the lifted code calls |
-| `ext/android-port-native-libs` | [android-port-native-libs](https://github.com/Plastiquewind/android-port-native-libs) | DXVK with its Android WSI and bridge, Mesa Turnip, vkd3d-shader, OpenAL Soft |
+| `ext/android-port-native-libs` | [android-port-native-libs](https://github.com/Plastiquewind/android-port-native-libs) | DXVK with its Android WSI and bridge, Mesa Turnip, an optional PanVK driver for Mali GPUs, vkd3d-shader, OpenAL Soft |
 | `ext/x86-recomp-lifter` | [x86-recomp-lifter](https://github.com/Plastiquewind/x86-recomp-lifter) | The x86-to-C lift and the passes over the lifted code |
 | `ext/android-port-launcher` | [android-port-launcher](https://github.com/Plastiquewind/android-port-launcher) | The launcher |
 | `ext/android-port-app` | [android-port-app](https://github.com/Plastiquewind/android-port-app) | Shared Java of the game's activity |
@@ -52,12 +52,12 @@ root (the one that holds them under `ext/`). None holds anything about a particu
 | `relift-function` | Regenerating single bodies after a lifter or input fix, protocol summaries after a re-lift, wraps of lifted functions in the game layer |
 | `implement-win32-api` | A host shim that answers as Windows does, its C fixture, a Windows oracle, the host lock rules, `check_host_generic.py` |
 | `try-changes` | Changes from a fork or an experiment: risk of each change first, `try/` branches in every repository it touches, branch builds tested against main on the same save and renderer (long runs for timing changes), merge only with the user's OK, bisecting a regression by repository and change |
-| `perf-profile` | Thermal state, `measure_frames`, `profile_cpu`, the `[gates]` lock report, `gpu_passes` with Turnip traces, Turnip flags |
+| `perf-profile` | Thermal state, `measure_frames`, `profile_cpu`, the `[gates]` lock report, `gpu_passes` with Turnip traces, Turnip flags, the PanVK switches on Mali GPUs |
 | `plan-feature` | Before a new feature is built: read, write a short plan, draw a mockup of anything visible, and start only after the user approves both; who plans and who builds |
 | `release` | The version suggested from what changed since the last release, versionCode, the release keystore (`PORT_KEYSTORE`), the GitHub release, `update.json` |
 | `first-release` | From a port that reaches its main menu to its first release: the checklist (playthrough, input, offline menus, languages, launcher, the settings menu over the game, memory order, performance, diagnostics, going public, release) with an exit check and the skill for each step, and an audit of the port against it |
 | `go-public` | When the first playable Android version runs: the port's README, the issue forms and workflows (from the skill's `assets/`), then making the repository public with the user's yes |
-| `launcher-options` | Which settings the launcher offers: the `port.json` options by page with measured defaults, what the launcher already provides, how the game reads each value, the settings menu over the running game that every port needs, when the launcher itself must change |
+| `launcher-options` | Which settings the launcher offers: the `port.json` options by page with measured defaults, what the launcher already provides, how the game reads each value, the settings menu over the running game that every port needs, the experimental PanVK renderer for Mali GPUs, when the launcher itself must change |
 | `launcher-art` | Theme, Play button, background, icon and the splash shown while the game loads; drawn or composed at build time so no game art is committed; the `.nomedia` rule for images on shared storage |
 | `steam-integration` | Steam Cloud saves, the download from the player's Steam library and the Steam name in the game: whether the game qualifies, `app.steam` in `port.json`, the Steam shims, tests that cannot damage the player's cloud saves |
 | `triage-issues` | Pull the GitHub issues, analyze them (form fields, diagnostic report, attached save), find duplicates in issues and backlog tickets, and make tickets in the project or the shared backlog.md with drafted replies |
