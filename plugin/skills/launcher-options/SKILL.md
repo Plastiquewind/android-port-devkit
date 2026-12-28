@@ -70,8 +70,9 @@ enough for options of the existing kinds.
 - `shownWhen` shows an option only while other options have certain values: `"shownWhen": { "quality": "custom" }`, or
   a list of values. A hidden option keeps its value and the game still gets it, so the game layer must look at the
   controlling option first.
-- Give texts in every language the port lists in `app.languages` (a plain string or a map of `en`, `ru`, `de`,
-  `pl`). The hint says what changes and what it costs, in a sentence; it states measured facts, not hopes.
+- Give every text in all four of the launcher's languages, a map of `en`, `ru`, `de` and `pl`, and keep all four in
+  `app.languages`, whatever languages the game has: with one language the launcher hides its language choice. A plain
+  string is for names that are the same everywhere ("OpenGL ES", "60 fps", a language's own name). The hint says what changes and what it costs, in a sentence; it states measured facts, not hopes.
 - `hints.options` is the note under the options (for example that the game's other settings stay in the game).
 - **Changing a default or a key** after a release changes what players already have: a new key starts at its
   default for everyone; keep old keys working or leave them unused, never repurpose one.

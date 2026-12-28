@@ -74,7 +74,8 @@ Then fill every `TODO` (`git grep -n TODO -- android tools`):
   `PORT_TURNIP_SYSMEM` (keep 1 until the game is proven on Turnip's GMEM path).
 - `android/game/build.json`: `library`, `apk`, `edition` (a short tag; the lifter's call-protocol summary and x87 plan
   carry it, and plans of another edition are refused). Leave `wraps`, `same_unit_wraps`, `x87_slot_modules` empty.
-- `android/port.json`: `app.label`, `title`, `logTag`, `storage`, `languages`; each part's `marker` and `required`
+- `android/port.json`: `app.label`, `title`, `logTag`, `storage` (`languages` stays at all four, whatever the
+  game speaks); each part's `marker` and `required`
   (folders of game data the port reads, such as the cooked packages, localization and config: they identify the
   game's folder), `hints.gameFiles`. Not the executable in a 32-bit port: `make_pe_tables.py` links every image
   into the library, so the game never reads the executable or its DLLs from the folder, and the cleanup may remove

@@ -62,13 +62,19 @@ Exit check: the main menu, the pause menu and the options menu show nothing that
 
 ## 4. Languages
 
-- List the languages the installed game really has (its localisation folders and voice banks) and set
-  `app.languages` in `android/port.json` to the ones the launcher will offer; give every launcher text a
-  translation for each.
+- **The launcher's languages are not the game's.** Every port's launcher offers all four it knows, `en`, `ru`, `de`
+  and `pl`, whatever the game speaks: `app.languages` in `android/port.json` lists them all, and every text there has
+  all four. With only one language listed the launcher hides its language choice, "System" included, and nothing
+  else says so. The same goes for the texts of the port's own Java: the messages of `GameActivity` and the crash
+  monitor's window.
+- **The game's languages:** list the ones the installed game really has (its localisation folders and voice banks).
+  When there are several, the launcher offers them as an option of its own (`launcher-options`, "Game language").
 - Text and voice can be separate: when the chosen language has no voice banks in the player's installation, fall
   back to the game's default voice language instead of starting silent or crashing.
 
-Exit check: each offered language starts, with its text and with voice or the fallback.
+Exit check: About shows "Language: System", and the launcher, the crash window and the settings menu over the game have
+no English text left in the other three (names aside); each offered game language starts, with its text and with
+voice or the fallback.
 
 ## 5. Launcher options and look
 
