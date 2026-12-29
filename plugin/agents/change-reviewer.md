@@ -17,8 +17,8 @@ Check, in this order:
 4. Skills and docs: every command and path exists in the shared repositories or the template; frontmatter
    descriptions with a colon are quoted.
 5. Safety steps kept: device steps never uninstall or clear data; publishing steps ask the user.
-   Steam code (`android/steam` in the launcher): no password or account-name field, no token or login name in a log or
-   report, no save replaced or deleted without a copy, an empty cloud list never taken as a deletion, and nothing of it
+   Steam code (`android/steam` in the launcher): the password only on its way to Steam, never kept; no password, token or
+   login name in a log or report, no save replaced or deleted without a copy, an empty cloud list never taken as a deletion, and nothing of it
    in a port without `app.steam`.
 6. A change aimed at a GPU other than Adreno (supported experimentally at most): the new path must run only on the GPU
    it is meant for (gated on the launcher's GPU check or the host's), and nothing on the Adreno, Turnip or other

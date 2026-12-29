@@ -61,7 +61,7 @@ Write the port's own README at the repository root, from what exists (read `andr
 3. Requirements, configure, build, identity, releases and update checks, install and supply the game, checks,
    layout. Describe only what exists.
    With `app.steam`, say in the part on supplying the game what the Steam sign-in is for, that it is optional and by QR
-   code only, where the copies of replaced saves are, and that the port is not affiliated with Valve.
+   code or password, where the copies of replaced saves are, and that the port is not affiliated with Valve.
 4. **License and credits.** Do not copy this section from another port's README: each port's history differs, and a
    copied one credits the wrong origin. Only the first port, the one the shared repositories were made from, was
    built directly on phys-winner's ports. Every later port runs on those shared repositories, so its credits say:

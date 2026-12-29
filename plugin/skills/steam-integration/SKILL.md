@@ -13,8 +13,10 @@ change in its Steam shims, and tests. The full reference is the `app.steam` row 
 Two things here cannot be taken back: a save uploaded over a good one in the player's cloud, and trust lost over a
 sign-in. Hence the rules:
 
-- **Sign-in is by QR code only.** Never add a field for an account name or a password, not even as a fallback. The
-  player scans the code; an agent never signs in for them and never prints `files/launcher/steam.properties`.
+- **Sign-in is by QR code, or by password for players whose Steam app is on the same device.** The password field is
+  only in the launcher's own dialog. The password goes to Steam and nowhere else: it is never stored, logged or put in a
+  message. Steam takes no sign-in link from another app, so a button that passes the QR code's link on cannot work. An
+  agent never signs in for a player and never prints `files/launcher/steam.properties`.
 - **The first real upload to an account needs the user's own yes**, apart from the yes to the feature. Until then test
   with uploads refused (section 4).
 - **The guide calls `app.steam` "in development, not for releases yet".** While it says so, a release with the key needs
@@ -94,7 +96,7 @@ Follow `device-loop`. Before the first start of a build with `app.steam`, copy t
 only place that uploads or deletes in the cloud. Undo it afterwards and check that
 `git -C ext/android-port-launcher status` is clean.
 
-1. The user signs in by QR code. The card shows the name and whether the account owns the game.
+1. The user signs in, by QR code or by password; they type it themselves. The card shows the name and whether the account owns the game.
 2. Saves that differ on both sides raise the question; nothing moves before the choice. After choosing Steam's
    side, the files equal the cloud's by checksum and the replaced ones are in the copies.
 3. A save from the PC loads in the game. The game shows the Steam name; signed out it shows the made-up one, and the
@@ -144,5 +146,5 @@ The launcher logs to logcat under the tag `Launcher`, in lines that start with `
 | The download stops with a message | It names the reason: space, packing method, another version, a refused depot |
 | "Player" instead of the name | Signed out, the shims of section 2 are missing, or the pins are too old |
 
-Never ask a player for `steam.properties`, a QR code or account data, and take a SteamID or an account name out of
+Never ask a player for `steam.properties`, a QR code, a password or account data, and take a SteamID or an account name out of
 anything that goes into a ticket or a reply.

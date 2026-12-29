@@ -222,7 +222,7 @@ folder `userdata/SteamCloud`, one flat file per Remote Storage file, the same by
 
 - **Code.** `android/steam` in `ext/android-port-launcher`, on the JavaSteam library. `android-port-build` fetches the
   pinned jars (`tools/java_libraries.py`), shrinks them with R8 and adds them as further dex files.
-- **Sign-in.** By QR code only. The login name and token are in `files/launcher/steam.properties`, encrypted with a key
+- **Sign-in.** By QR code or by password, which is not kept. The login name and token are in `files/launcher/steam.properties`, encrypted with a key
   of the Android Keystore; the public name and SteamID beside them are what the game is told.
 - **Saves.** Newer ones are fetched at Play (at most 10 seconds) and the game's are sent after it: when the game's
   process ends, its binding to `:steam` ends, and a job sends the files once there is a network. Nothing is sent while
