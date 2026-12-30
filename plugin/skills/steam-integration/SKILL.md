@@ -121,12 +121,13 @@ upload saves like any other play. Ask before deleting the copy.
 ### What makes a test go wrong
 
 - **A signed-in launcher uploads by itself**, after every game and when it is opened, over any network. `am force-stop`
-  does not stop an upload: Android starts the job again. For a test that must not upload, take the device offline before
+  does not stop an upload: Android starts the job again. For a test that is not about the sync, sign the launcher out
+  first (`device-loop`, section 5). For one that needs the sign-in but must not upload, take the device offline before
   the app is installed or opened: Wi-Fi and mobile data both off, checked, since airplane mode can leave Wi-Fi on.
 - **Restoring saves can overwrite newer ones in the cloud.** The launcher remembers what was last synced, so an older
   file put back after a sync counts as a change made on the device and is uploaded without a question; signing out does
-  not forget that. Restore a copy only when no sync has run since it was made, and before the device goes online again.
-  After a sync, let the cloud's files stand, or put the old save back only if the user wants it in the cloud too.
+  not forget that. Restore a copy only when no sync has run since it was made, and before the device goes online or
+  the user signs in again. After a sync, let the cloud's files stand, or put the old save back only if the user wants it in the cloud too.
 - Loading a slot at the very start of a game can make the game save over it.
 - Swiping the game out of the recent apps stops the whole app on some devices, jobs included. The saves then go when the
   launcher is opened again. That is the intended answer, not a fault.

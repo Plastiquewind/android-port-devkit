@@ -280,8 +280,9 @@ ships one with its own constants, which become part of what the game stores: fix
 ## Steam
 
 **A test can overwrite the player's cloud saves.** A launcher signed in to Steam sends changed saves after every game and
-when it is opened. `am force-stop` did not stop an upload, because Android started the job again at once. Take
-the device offline, mobile data included, before the app is opened, and restore the saves before it goes online again.
+when it is opened. `am force-stop` did not stop an upload, because Android started the job again at once. Sign
+the launcher out of Steam before a test, or take the device offline, mobile data included, and restore the saves before
+the player signs in or the device goes online again.
 After a sync, an older save put back counts as a change made on the device and is uploaded without a question.
 
 **Swiping the game away can stop the whole app.** On one handheld a swipe out of the recent apps force-stopped the

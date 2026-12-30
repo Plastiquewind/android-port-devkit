@@ -111,8 +111,17 @@ Loading a save is not read-only either: many games autosave as soon as a checkpo
 one, copy the saves to the PC with their checksums, restore them afterwards and compare. Saves may lie outside the
 game's documents folder, for example in the folder of a store's cloud saves, so look for them first.
 **A launcher signed in to Steam uploads those saves by itself**, after the game and whenever it is opened, and
-`am force-stop` does not stop an upload. When `android/port.json` has `app.steam`, take the device offline (Wi-Fi and
-mobile data) before the app is installed or opened, and online again only after the saves are restored. If the launcher
-synced in between, do not restore older saves: they would be uploaded over the cloud's (`steam-integration`, section 4).
-Wireless adb needs the network: use a cable or ask the user. Put the network settings back as they were.
+`am force-stop` does not stop an upload. When `android/port.json` has `app.steam`, sign the launcher out of Steam before
+any test that starts the game, unless the test is about the sync itself:
+
+1. Tell the user first: signing out deletes the sign-in from the device, and only they can sign in again.
+2. Open the launcher and wait until its Steam card says that the saves match Steam Cloud. If it says anything else, stop
+   and ask the user. Then copy the saves to the PC.
+3. Press "Sign out" on that card, confirm, and check that the card offers to sign in.
+4. After the tests put the saves back and compare the checksums, and only then ask the user to sign in again. Saves equal
+   to those of the last sync are not uploaded; others are, without a question.
+
+This works over wireless adb too. If the user wants to stay signed in, take the device offline instead (Wi-Fi and mobile
+data, with adb over a cable) before the app is installed or opened, and online again only after the saves are restored.
+If the launcher synced since the copy was made, do not restore it: `steam-integration`, section 4.
 When a test needs a changed game configuration, back the file up next to it first (`<file>.bak`) and say where.
