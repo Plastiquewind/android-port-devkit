@@ -62,12 +62,14 @@ maintainer). Ask which to go through when there are more than a handful.
 
 Read the whole thread, then:
 
-1. **Form fields.** Device, port version, GPU, renderer, the diagnostic report, the optional save. A missing field
-   that matters (a crash with no report, a performance report with no renderer) becomes a question in the reply.
+1. **Form fields.** The diagnostic report and the optional save. The port version, GPU and renderer are in the report,
+   and so are the device and the player's own GPU driver when its launcher is new enough to write them; older issues have
+   form fields for them. The report names the renderer chosen when it was copied, which may not be the one that failed.
+   Something missing that matters becomes a question in the reply.
    **GPU first:** every port supports Adreno GPUs; one with the PanVK renderer (a mode of the kind `panvk` in
    `android/port.json`) supports Mali and Immortalis GPUs experimentally; other GPUs are unsupported. Read the GPU from the diagnostic report's GPU line ("not
-   supported by this port" marks one the launcher recognised as another GPU); fall back to the form's GPU field
-   when there is no report, and trust the report when the two disagree. A report from an unsupported
+   supported by this port" marks one the launcher recognised as another GPU); an older issue without a report has the form's GPU
+   field, which is often wrong. A report from an unsupported
    GPU is classified "unsupported GPU" and gets no further analysis and no ticket. One from a Mali GPU in a port with
    PanVK is analysed like any other, with the label `gpu-mali`: it stays open, and the reply says that support is
    experimental and the problem may not be fixed.

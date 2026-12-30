@@ -61,15 +61,15 @@ class Port(unittest.TestCase):
 
 class Files(Port):
     def test_both_policies(self):
-        for mali, gpus, renderers in ((False, ["Adreno", "Other"], 4),
-                                      (True, ["Adreno", "Mali or Immortalis (experimental)", "Other (not supported)"], 5)):
+        for mali in (False, True):
             with self.subTest(mali=mali):
                 self.make(mali)
                 self.assertEqual(self.run_tool("check")[0], 1)
                 self.assertEqual(self.run_tool("write")[0], 0)
                 self.assertEqual(self.run_tool("check")[0], 0)
-                self.assertEqual(self.field("gpu")["options"], gpus)
-                self.assertEqual(len(self.field("renderer")["options"]), renderers)
+                fields = {f.get("id"): f for f in self.form("bug_report")["body"]}
+                self.assertFalse({"device", "version", "gpu", "renderer"} & set(fields))
+                self.assertTrue(fields["diagnostics"]["validations"]["required"])
                 self.assertIn("Android/data/com.example/files", self.field("save")["description"])
                 for path in (self.root / ".github").rglob("*"):
                     if path.is_file() and path.suffix in (".yml", ".md"):
@@ -132,48 +132,78 @@ class IssueForm(Port):
     script = SKILL / "assets/github/scripts/issue_form_check.mjs"
 
     def labels(self, mali, body, offered=True):
-        """The labels the check would add to a new issue, from its dry run."""
+        return self.check(mali, body, offered)[0]
+
+    def check(self, mali, body, offered=True):
+        """The labels the check would add to a new issue and the comment it would write, from its dry run."""
+        manifest = self.root / "AndroidManifest.xml"
+        manifest.write_text('<manifest xmlns:android="x"\n    package="com.example.port">\n</manifest>', encoding="utf-8")
         event, port = self.root / "event.json", self.root / "android/port.json"
         port.write_text(json.dumps(spec(mali, offered)), encoding="utf-8")
         event.write_text(json.dumps({"issue": {"number": 7, "body": body, "author_association": "NONE"}}), encoding="utf-8")
         run = subprocess.run(["node", str(self.script), "check"], capture_output=True, text=True, encoding="utf-8", timeout=60,
                              env=dict(os.environ, DRY_RUN="1", GITHUB_REPOSITORY="example/example", GITHUB_TOKEN="none",
-                                      GITHUB_EVENT_PATH=str(event), PORT_SPEC=str(port)))
+                                      GITHUB_EVENT_PATH=str(event), PORT_SPEC=str(port),
+                                      PORT_MANIFEST=str(manifest)))
         self.assertEqual(run.returncode, 0, run.stderr)
-        return [label for found in re.findall(r"POST issues/7/labels (\{.*\})", run.stdout) for label in json.loads(found)["labels"]]
+        comments = [json.loads(found)["body"] for found in re.findall(r"POST issues/7/comments (\{.*\})", run.stdout)]
+        return ([label for found in re.findall(r"POST issues/7/labels (\{.*\})", run.stdout) for label in json.loads(found)["labels"]],
+                "".join(comments))
 
     @staticmethod
-    def body(gpu, line=None):
+    def report(gpu="Adreno (TM) 740 (Qualcomm); Vulkan=1.3", package="com.example.port"):
+        return f"Package: {package}\nVersion: 0.2.1 (20199)\nGame: The game\nABI: arm64-v8a\nGPU: {gpu}\nRenderer: gles\nLast error: none"
+
+    @staticmethod
+    def body(report, happens="It stops."):
         values = {"Existing issues": "- [x] yes", "One problem per issue": "- [x] yes", "Project priorities": "- [x] yes",
-                  "What happens": "It stops.", "Device": "A phone", "Port version": "0.2.1", "GPU": gpu, "Renderer": "OpenGL ES",
-                  "Diagnostic report": f"```text\nABI: arm64-v8a\nGPU: {line}\nRenderer: gles\n```" if line else "_No response_"}
+                  "What happens": happens, "Diagnostic report": f"```text\n{report}\n```", "Save file": "_No response_"}
         return "\n\n".join(f"### {name}\n\n{value}" for name, value in values.items())
 
     def test_gpu(self):
         mali, other = "gpu-mali", "gpu-unsupported"
-        cases = [("Adreno", None, None), ("Other", None, other), ("Other (not supported)", None, other),
-                 ("Mali or Immortalis (experimental)", None, mali),
-                 ("Other", "Mali-G78 (ARM); Vulkan=1.1" + ENDING, mali),
-                 ("Adreno", "Immortalis-G715 (ARM); Vulkan=1.3; experimental support in this port", mali),
-                 ("Mali or Immortalis (experimental)", "Samsung Xclipse 940 (Samsung)" + ENDING, other),
-                 ("Adreno", "PowerVR B-Series BXM-8-256 (Imagination Technologies)" + ENDING, other),
-                 ("Other (not supported)", "Adreno (TM) 740 (Qualcomm); Vulkan=1.3", None),
-                 ("Mali or Immortalis (experimental)", "not checked", mali)]
-        for choice, line, label in cases:
+        cases = [("Adreno (TM) 740 (Qualcomm); Vulkan=1.3", None), ("not checked", None),
+                 ("Mali-G78 (ARM); Vulkan=1.1" + ENDING, mali),
+                 ("Immortalis-G715 (ARM); Vulkan=1.3; experimental support in this port", mali),
+                 ("Samsung Xclipse 940 (Samsung)" + ENDING, other),
+                 ("PowerVR B-Series BXM-8-256 (Imagination Technologies)" + ENDING, other)]
+        for line, label in cases:
             for panvk in (True, False):
-                with self.subTest(choice=choice, line=line, panvk=panvk):
+                with self.subTest(line=line, panvk=panvk):
                     want = other if label == mali and not panvk else label
-                    self.assertEqual(self.labels(panvk, self.body(choice, line)), ["needs-triage"] + ([want] if want else []))
+                    self.assertEqual(self.labels(panvk, self.body(self.report(line))), ["needs-triage"] + ([want] if want else []))
 
     def test_panvk_that_no_distribution_offers(self):
-        self.assertEqual(self.labels(True, self.body("Other", "Mali-G78 (ARM)"), offered=False), ["needs-triage", "gpu-unsupported"])
+        self.assertEqual(self.labels(True, self.body(self.report("Mali-G78 (ARM)")), offered=False), ["needs-triage", "gpu-unsupported"])
         self.assertEqual(github_files.policy_name(spec(True, offered=False)), "adreno-only")
+
+    def test_diagnostic_report(self):
+        report = self.report()
+        for text in (report, report.replace("\n", "\r\n"), "  " + report.replace("\n", "\n  "), "Device: A phone\n" + report,
+                     "launcher does not open", "The launcher doesn't open, Example Phone 3"):
+            with self.subTest(good=text):
+                self.assertEqual(self.check(True, self.body(text)), (["needs-triage"], ""))
+        self.assertEqual(self.labels(True, self.body("see below", happens=report)), ["needs-triage"])
+        crash = "The game crash report\nVersion: 0.2.0\nDevice: A phone\nRenderer: gles\n\nNative crash: SIGSEGV"
+        for text in ("", "latest", ".", "the game does not open", crash, self.report(package="com.other.port"),
+                     report.replace("GPU:", "Gpu"), report.split("\nGPU")[0]):
+            with self.subTest(bad=text):
+                labels, comment = self.check(True, self.body(text))
+                self.assertEqual(labels, ["needs-triage", "needs-form"])
+                self.assertIn("**Copy diagnostic report**", comment)
+                self.assertIn("keep it and add the diagnostic report below it.", comment)
+                self.assertNotIn("fields are empty", comment)
+        self.assertEqual(self.labels(True, self.body(crash + "\n\n" + report)), ["needs-triage"])
 
     def test_feature_request_and_missing_fields(self):
         feature = "\n\n".join(f"### {name}\n\n- [x] yes" for name in
                               ("Existing issues", "One request per issue", "Project priorities", "Request"))
         self.assertEqual(self.labels(True, feature), ["needs-triage"])
-        self.assertEqual(self.labels(True, self.body("_No response_")), ["needs-triage", "needs-form"])
+        labels, comment = self.check(True, self.body(self.report(), happens="_No response_"))
+        self.assertEqual(labels, ["needs-triage", "needs-form"])
+        self.assertIn("fields are empty: What happens.", comment)
+        self.assertNotIn("Copy diagnostic report", comment)
+        self.assertEqual(self.labels(True, "It stops."), ["needs-triage", "needs-form"])
 
     def test_required_fields_are_in_the_forms(self):
         self.make(True)
@@ -182,7 +212,7 @@ class IssueForm(Port):
         for name, form in (("bug", "bug_report"), ("feature", "feature_request")):
             block = re.search(name + r": \{\s*detect: .*?required: \[(.*?)\]", source, re.S).group(1)
             fields = {field["attributes"].get("label") for field in self.form(form)["body"]}
-            self.assertLessEqual(set(re.findall(r"'([^']+)'", block)), fields)
+            self.assertLessEqual(set(re.findall(r"'([^']+)'", block)) | ({"Diagnostic report"} if name == "bug" else set()), fields)
 
 
 if __name__ == "__main__":

@@ -133,15 +133,17 @@ folders can be named at once, to bring all ports in line after a change here.
   GPUs as experimental and the form check labels their reports `gpu-mali`; without one, they are unsupported like
   every other GPU. The sentences for both are in `assets/gpu-policy.json`. After adding or removing that renderer, run
   `write` again.
-- The required "GPU" field of `bug_report.yml` is what `triage-issues` and the form check rely on. The diagnostic
-  report's GPU line is the authority when the two disagree.
+- The bug form does not ask for the device, port version, GPU or renderer: reporters often got them wrong. The
+  launcher's diagnostic report is required instead, and `triage-issues` and the form check read them from it. Do not
+  bring the fields back.
 - Two issue workflows, both without a secret, and both need Actions enabled:
   - The language check (`issue-language.yml`) asks for English and closes such issues after 7 days.
   - The form check (`issue-form.yml`, script `scripts/issue_form_check.mjs`) labels each new issue `needs-triage`,
     and labels one whose body is not from a form or misses a required field `needs-form` with a comment naming the
-    missing fields. A daily sweep removes `needs-form` once the body is complete and closes, as not planned, those
-    still incomplete after 7 days. A bug report from a GPU other than Adreno (by the diagnostic report's GPU line,
-    else the form's GPU field) also gets `gpu-unsupported` or `gpu-mali`; the check never closes it for that. Owners,
+    missing fields. A bug report must hold this port's diagnostic report (its `Package`, `Version`, `GPU` and
+    `Renderer` lines, with the package of `android/app/AndroidManifest.xml`) or say that the launcher does not open. A daily sweep removes `needs-form` once the body is complete and closes, as not planned, those
+    still incomplete after 7 days. A bug report from a GPU other than Adreno (by the diagnostic report's GPU
+    line) also gets `gpu-unsupported` or `gpu-mali`; the check never closes it for that. Owners,
     members and collaborators are never checked, so a test from the owner's account stays silent: test with an issue
     from a second account.
   - Create the labels the two checks use before the first issue arrives. Labels are repository settings, not files, so
